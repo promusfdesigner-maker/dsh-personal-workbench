@@ -1,0 +1,6 @@
+# dsh bundle patch: inserts this plugin into a profile's layer stack.
+# 该插件默认未启用（disabled 为行级字段），由用户手动开启。
+- insert:
+    - id: personal-workbench
+      name: '@local/dsh-personal-workbench'
+      disabled: true

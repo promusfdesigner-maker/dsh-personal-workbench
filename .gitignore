@@ -1,0 +1,25 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Dependencies / build cache
+node_modules/
+.pnpm-store/
+*.tsbuildinfo
+
+# Local test & scratch artifacts
+.scratch/
+coverage/
+*.log
+
+# Environment / credentials
+.env
+.env.*
+*.pem
+*.key
+
+# Editors
+.idea/
+.vscode/
+*.swp

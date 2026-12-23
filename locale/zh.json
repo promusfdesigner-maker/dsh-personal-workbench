@@ -1,0 +1,28 @@
+{
+  "meta": {
+    "title": "个人工作台",
+    "description": "安排今天、收集灵感、推进目标、从灵感到成稿的一站式工作台。包含今天、收集箱、日程待办、目标计划、创作中心与 DSH 助手；第二阶段新增工作日志、数据洞察、内容日历与快捷指令；第三阶段新增个人资料库、项目实验室、决策记录与想法孵化器。数据本地优先，支持备份恢复。",
+    "detail": "docs/DETAIL.md"
+  },
+  "entry": {
+    "title": "个人工作台",
+    "open": "进入工作台",
+    "backToDsh": "返回 DSH"
+  },
+  "nav": {
+    "today": "今天",
+    "inbox": "收集箱",
+    "calendar": "日程与待办",
+    "goals": "目标与计划",
+    "creation": "创作中心",
+    "logs": "工作日志",
+    "insights": "数据洞察",
+    "contentCalendar": "内容日历",
+    "commands": "快捷指令",
+    "library": "个人资料库",
+    "lab": "项目实验室",
+    "decisions": "决策记录",
+    "incubator": "想法孵化器",
+    "settings": "设置"
+  }
+}
