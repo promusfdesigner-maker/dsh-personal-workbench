@@ -2,8 +2,9 @@ import React from 'react'
 import { useWorkbench } from '../store.jsx'
 import { Icon, Button, Tag, Modal, Input, Textarea, Select, Field, Empty, Toggle } from '../components.jsx'
 import { api } from '../api.js'
+import { DailyQuoteSettings, AiLetterSettings, TimezoneSettings } from '../quote-library.jsx'
 
-export function SettingsPage() {
+export function SettingsPage({ navigate }) {
   const { state, run, refresh, pushToast } = useWorkbench()
   const s = state?.settings || {}
   const [importData, setImportData] = React.useState(null)
@@ -14,6 +15,16 @@ export function SettingsPage() {
   const set = (patch) => run(() => api.saveSettings(patch), { successMsg: '已保存' })
 
   React.useEffect(() => { api.backups().then((r) => setBackups(r.items || [])).catch(() => {}) }, [state])
+
+  // 从首页/资料库「调整偏好」跳转时定位到每日一言设置
+  React.useEffect(() => {
+    try {
+      const f = localStorage.getItem('pwb.settingsFocus')
+      if (!f) return
+      localStorage.removeItem('pwb.settingsFocus')
+      setTimeout(() => { const el = document.getElementById(f === 'dailyQuote' ? 'pwb-settings-daily' : f); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start' }) }, 100)
+    } catch { /* ignore */ }
+  }, [])
 
   const doBackup = async () => { await run(() => api.backup('manual'), { successMsg: '已备份' }); api.backups().then((r) => setBackups(r.items || [])) }
   const doRestore = async (name) => {
@@ -45,11 +56,28 @@ export function SettingsPage() {
       React.createElement('div', { className: 'pwb-h2' }, '外观与偏好'),
       React.createElement('div', { className: 'pwb-grid cols-2' },
         React.createElement(SettingRow, { label: '主题' }, React.createElement(Select, { value: s.theme || 'system', onChange: (e) => set({ theme: e.target.value }), options: [['system', '跟随系统'], ['light', '浅色'], ['dark', '深色']].map(([v, l]) => ({ value: v, label: l })) })),
-        React.createElement(SettingRow, { label: '时区' }, React.createElement(Input, { value: s.timezone || 'Asia/Shanghai', onChange: (e) => set({ timezone: e.target.value }) })),
         React.createElement(SettingRow, { label: '每周起始日' }, React.createElement(Select, { value: String(s.weekStart ?? 1), onChange: (e) => set({ weekStart: +e.target.value }), options: [['1', '周一'], ['0', '周日']].map(([v, l]) => ({ value: v, label: l })) })),
         React.createElement(SettingRow, { label: '应用内提醒' }, React.createElement(Toggle, { checked: s.remindersEnabled !== false, onChange: (v) => set({ remindersEnabled: v }) })),
       ),
       React.createElement('div', { className: 'pwb-h3', style: { marginTop: 12 } }, '快捷记录快捷键：Cmd/Ctrl + K（全局，工作台内可用）'),
+    ),
+
+    React.createElement('div', { className: 'pwb-card', style: { marginBottom: 12, scrollMarginTop: 12 }, id: 'pwb-settings-daily' },
+      React.createElement('div', { className: 'pwb-h2' }, '每日一言'),
+      React.createElement('p', { className: 'pwb-q-tiny', style: { margin: '-2px 0 8px' } }, '首页日期下方的本地每日一言。默认开启；可在此设置显示开关、主题、署名与来源，也可到个人资料库管理语录、导入导出。'),
+      React.createElement(DailyQuoteSettings, { navigate }),
+    ),
+
+    React.createElement('div', { className: 'pwb-card', style: { marginBottom: 12, scrollMarginTop: 12 }, id: 'pwb-settings-ai-letter' },
+      React.createElement('div', { className: 'pwb-h2' }, 'AI 寄语'),
+      React.createElement('p', { className: 'pwb-q-tiny', style: { margin: '-2px 0 8px' } }, '可选的个性化每日寄语，默认关闭。仅在你明确开启并授权来源后才会调用模型；未授权时不读取、不发送。'),
+      React.createElement(AiLetterSettings),
+    ),
+
+    React.createElement('div', { className: 'pwb-card', style: { marginBottom: 12, scrollMarginTop: 12 }, id: 'pwb-settings-timezone' },
+      React.createElement('div', { className: 'pwb-h2' }, '时区'),
+      React.createElement('p', { className: 'pwb-q-tiny', style: { margin: '-2px 0 8px' } }, '影响每日一言的自然日切换、展示历史与记录日期。默认跟随系统。'),
+      React.createElement(TimezoneSettings),
     ),
 
     React.createElement('div', { className: 'pwb-card', style: { marginBottom: 12 } },

@@ -38,6 +38,21 @@ export function WorkbenchProvider({ children }) {
     refreshAi()
   }, [])
 
+  // 让「label + 自绘 Checkbox」整行可点（点文字也能切换；点复选框自身由其 stopPropagation 处理）
+  React.useEffect(() => {
+    const onClick = (e) => {
+      const t = e.target
+      if (!t || !t.closest) return
+      const label = t.closest('label.pwb-q-checkrow')
+      if (!label) return
+      if (t.closest('.pwb-check')) return
+      const cb = label.querySelector('.pwb-check')
+      if (cb) { e.preventDefault(); cb.click() }
+    }
+    document.addEventListener('click', onClick)
+    return () => document.removeEventListener('click', onClick)
+  }, [])
+
   // 执行一次变更后刷新
   const run = React.useCallback(async (fn, { successMsg } = {}) => {
     try {

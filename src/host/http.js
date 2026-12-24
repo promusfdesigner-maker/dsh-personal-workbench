@@ -9,7 +9,9 @@ import * as phase3 from './phase3.js'
 import * as backup from './backup.js'
 import * as search from './search.js'
 import * as ai from './ai.js'
-import { todayKey } from './time.js'
+import { todayKey, resolveTimeZone } from './time.js'
+import * as quotes from './quotes.js'
+import * as journal from './journal.js'
 
 const MAX_BODY = 12 * 1024 * 1024
 
@@ -43,6 +45,53 @@ function routeTable() {
   // ---- 快照 / 今天 ----
   G('/api/state', ({ db }) => snapshot(db))
   G('/api/today', ({ db, query }) => todayView(db, query))
+
+  // ---- 每日一言 / 个人感悟（第三轮）----
+  G('/api/quotes/today', ({ db, query }) => quotes.getToday(db, { date: query.date || undefined }))
+  P('/api/quotes/next', ({ db, body }) => quotes.nextDaily(db, body || {}))
+  G('/api/quotes/library', ({ db, query }) => quotes.listQuotes(db, query || {}))
+  G('/api/quotes/history', ({ db, query }) => quotes.historyList(db, query || {}))
+  G('/api/quotes/export', ({ db }) => quotes.exportQuotes(db))
+  P('/api/quotes/import/preview', ({ db, body }) => quotes.previewImport(db, body?.payload ?? body))
+  P('/api/quotes/import/confirm', ({ db, body }) => quotes.confirmImport(db, body?.payload ?? body))
+  G('/api/quotes/:id/detail', ({ db, params }) => {
+    const detail = journal.quoteDetail(db, params.id)
+    const today = quotes.getToday(db)
+    return { ...detail, isToday: today.quoteId === params.id, favoriteAt: (db.quoteMeta || []).find((m) => m.quoteId === params.id)?.favoriteAt || null }
+  })
+  P('/api/quotes/:id/favorite', ({ db, body, params }) => quotes.setFavorite(db, params.id, body?.favorite))
+  P('/api/quotes/custom', ({ db, body }) => quotes.createCustomQuote(db, body))
+  U('/api/quotes/custom/:id', ({ db, body, params }) => quotes.updateCustomQuote(db, params.id, body))
+  D('/api/quotes/custom/:id', ({ db, params }) => quotes.deleteQuote(db, params.id))
+
+  // ---- 个人感悟 / 草稿 / 转入灵感 ----
+  G('/api/reflections', ({ db, query }) => journal.listReflections(db, query || {}))
+  P('/api/reflections', ({ db, body }) => journal.saveReflection(db, body))
+  G('/api/reflections/:id', ({ db, params }) => {
+    const r = journal.getReflection(db, params.id)
+    if (!r) return { ok: false, error: '感悟不存在' }
+    return { ok: true, reflection: r }
+  })
+  U('/api/reflections/:id', ({ db, body, params }) => journal.updateReflection(db, params.id, body))
+  D('/api/reflections/:id', ({ db, params }) => journal.deleteReflection(db, params.id))
+  G('/api/reflection-drafts', ({ db, query }) => ({ items: journal.listDrafts(db, query.quoteId) }))
+  P('/api/reflection-drafts', ({ db, body }) => journal.saveDraft(db, body))
+  D('/api/reflection-drafts/:id', ({ db, params }) => journal.discardDraft(db, params.id))
+  P('/api/inspirations/from-quote/preview', ({ db, body }) => journal.previewInspiration(db, body))
+  P('/api/inspirations/from-quote', ({ db, body }) => journal.createInspirationFromQuote(db, body))
+  G('/api/inspirations/:id/origin', ({ db, params }) => journal.inspirationOrigin(db, params.id))
+  P('/api/inspirations/:id/origin/apply', ({ db, body, params }) => journal.applyOriginUpdates(db, params.id, body || {}))
+
+  // ---- 每日一言：AI 寄语 / 解读 ----
+  G('/api/ai/letter', ({ db, query }) => journal.letterStatus(db, query.date || todayKey(db.settings.timezone)))
+  P('/api/ai/letter', async ({ ctx, db, body }) => {
+    const now = new Date()
+    const date = body?.date || todayKey(db.settings.timezone, now)
+    return journal.generateLetter(db, ctx, { date, timeoutMs: body?.timeoutMs, generationId: body?.generationId })
+  })
+  P('/api/ai/letter/revoke', ({ db, body }) => journal.revokeLetters(db, { date: body?.date, id: body?.id }))
+  P('/api/ai/letter/restore', ({ db, body }) => journal.restoreLetter(db, body?.date || todayKey(db.settings.timezone)))
+  P('/api/ai/interpret', async ({ ctx, db, body }) => journal.interpretQuote(db, ctx, body || {}))
 
   // ---- 任务 ----
   P('/api/tasks', ({ db, body }) => tasks.createTask(db, body))
@@ -166,10 +215,7 @@ function routeTable() {
   P('/api/recycle/empty', ({ db }) => backup.emptyRecycle(db))
 
   // ---- 设置 ----
-  U('/api/settings', ({ db, body }) => {
-    for (const k of Object.keys(db.settings)) if (k in body) db.settings[k] = body[k]
-    return { ok: true, settings: db.settings }
-  })
+  U('/api/settings', ({ db, body }) => updateSettings(db, body || {}))
 
   // ---- AI ----
   G('/api/ai/status', ({ ctx }) => ({ available: ai.aiAvailable(ctx), model: ai.defaultSelection(ctx) }))
@@ -192,18 +238,22 @@ function routeTable() {
     return splitCaptureOffline(db, cap.id)
   })
   P('/api/ai/topics', async ({ ctx, db, body }) => {
-    const res = await ai.generateTopicCandidates(ctx, db, body.inspirationIds || [])
-    const run = ai.createRun(db, { operation: 'createTopics', context: { inspirationIds: body.inspirationIds || [] }, items: res.items, engine: res.engine })
+    const ids = Array.isArray(body.inspirationIds) ? body.inspirationIds : []
+    const res = await ai.generateTopicCandidates(ctx, db, ids)
+    const sourceContext = journal.runSourceContext(db, ids)
+    const run = ai.createRun(db, { operation: 'createTopics', context: { inspirationIds: ids, sourceContext }, items: res.items, engine: res.engine })
     return { ok: true, ...res, run }
   })
   P('/api/ai/outline', async ({ ctx, db, body }) => {
-    const res = await ai.generateOutline(ctx, db, body)
-    const run = ai.createRun(db, { operation: 'createOutline', targetId: body.articleId, context: { articleId: body.articleId }, items: res.items, engine: res.engine, fingerprints: ai.fingerprint(db, body.articleId) })
+    const sourceContext = Array.isArray(body.inspirationIds) && body.inspirationIds.length ? journal.runSourceContext(db, body.inspirationIds) : ai.articleSourceContext(db, body.articleId)
+    const res = await ai.generateOutline(ctx, db, body, sourceContext)
+    const run = ai.createRun(db, { operation: 'createOutline', targetId: body.articleId, context: { articleId: body.articleId, topicId: body.topicId || null, inspirationIds: body.inspirationIds || [], sourceContext }, items: res.items, engine: res.engine, fingerprints: ai.fingerprint(db, body.articleId) })
     return { ok: true, ...res, run }
   })
   P('/api/ai/draft', async ({ ctx, db, body }) => {
-    const res = await ai.generateDraft(ctx, db, body)
-    const run = ai.createRun(db, { operation: 'generateDraft', targetId: body.articleId, context: { articleId: body.articleId }, items: [{ content: res.content }], engine: res.engine, fingerprints: ai.fingerprint(db, body.articleId) })
+    const sourceContext = ai.articleSourceContext(db, body.articleId)
+    const res = await ai.generateDraft(ctx, db, body, sourceContext)
+    const run = ai.createRun(db, { operation: 'generateDraft', targetId: body.articleId, context: { articleId: body.articleId, sourceContext }, items: [{ content: res.content }], engine: res.engine, fingerprints: ai.fingerprint(db, body.articleId) })
     return { ok: true, ...res, run }
   })
   P('/api/ai/rewrite', async ({ ctx, db, body }) => {
@@ -271,6 +321,9 @@ function snapshot(db) {
     labs: db.labs, decisions: db.decisions, incubations: db.incubations,
     libraryItems: db.libraryItems, styles: db.styles, automations: db.automations, automationRuns: db.automationRuns,
     recycle: db.recycle,
+    quotes: db.quotes || [], quoteMeta: db.quoteMeta || [], quoteHistory: db.quoteHistory || [],
+    quoteDaily: db.quoteDaily || [], reflections: db.reflections || [], reflectionDrafts: db.reflectionDrafts || [],
+    aiLetters: db.aiLetters || [], quoteTopics: quotes.QUOTE_TOPICS,
     recoverNotice: db._recoverNotice || null,
   }
 }
@@ -295,7 +348,55 @@ function todayView(db, query) {
     activeFocus,
     goalSummaries,
     recentArticles: db.articles.slice().sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || '')).slice(0, 5),
+    dailyQuote: quotes.getToday(db, { date: query.date || undefined }),
   }
+}
+
+function validTimeZone(tz) {
+  try { new Intl.DateTimeFormat('en-US', { timeZone: tz }).format(new Date()); return true } catch { return false }
+}
+
+/** 严格白名单校验设置；无效输入整体拒绝且不产生部分写入；AI 寄语授权变化会撤回旧缓存。 */
+function updateSettings(db, body) {
+  const next = JSON.parse(JSON.stringify(db.settings))
+  const allowed = ['theme', 'timezone', 'timezoneAuto', 'weekStart', 'quickCaptureKey', 'remindersEnabled', 'aiContext', 'homeModules', 'dailyQuote', 'aiLetter']
+  const bad = (msg) => Object.assign(new Error(msg), { status: 400, code: 'INVALID_SETTINGS' })
+  for (const k of Object.keys(body)) if (!allowed.includes(k)) throw bad(`不支持的设置项：${k}`)
+  if ('theme' in body) { if (!['system', 'light', 'dark'].includes(body.theme)) throw bad('主题设置无效'); next.theme = body.theme }
+  if ('weekStart' in body) { if (![0, 1].includes(body.weekStart)) throw bad('周起始日无效'); next.weekStart = body.weekStart }
+  if ('quickCaptureKey' in body) next.quickCaptureKey = String(body.quickCaptureKey || '').slice(0, 40)
+  if ('remindersEnabled' in body) next.remindersEnabled = body.remindersEnabled === true
+  if ('aiContext' in body && body.aiContext && typeof body.aiContext === 'object') next.aiContext = { ...next.aiContext, ...body.aiContext }
+  if ('homeModules' in body && Array.isArray(body.homeModules)) next.homeModules = body.homeModules
+  if ('timezoneAuto' in body) { if (typeof body.timezoneAuto !== 'boolean') throw bad('时区模式无效'); next.timezoneAuto = body.timezoneAuto }
+  if ('timezone' in body) { next.timezone = String(body.timezone || '').trim().slice(0, 80); next.timezoneAuto = next.timezone === '' }
+  if (next.timezoneAuto) next.timezone = ''
+  if (!next.timezoneAuto) {
+    if (!next.timezone) next.timezone = resolveTimeZone('')
+    if (!validTimeZone(next.timezone)) throw bad('无效的 IANA 时区，例如 Asia/Shanghai')
+  }
+  let dailyChanged = false
+  if ('dailyQuote' in body) {
+    if (!body.dailyQuote || typeof body.dailyQuote !== 'object') throw bad('每日一言设置无效')
+    const d = body.dailyQuote
+    const cur = quotes.dailySettings(db)
+    for (const k of Object.keys(d)) if (!['enabled', 'topics', 'showAuthor', 'showSource', 'includeCustom', 'includeBuiltin', 'favoritesOnly'].includes(k)) throw bad(`不支持的每日一言设置项：${k}`)
+    for (const k of ['enabled', 'showAuthor', 'showSource', 'includeCustom', 'includeBuiltin', 'favoritesOnly']) if (k in d && typeof d[k] !== 'boolean') throw bad(`每日一言设置 ${k} 必须是布尔值`)
+    if ('topics' in d && (!Array.isArray(d.topics) || d.topics.some((t) => !quotes.TOPIC_LABEL[t]))) throw bad('每日一言主题包含未知分类')
+    next.dailyQuote = { ...cur, ...d, topics: [...new Set((d.topics ?? cur.topics))] }
+    dailyChanged = JSON.stringify(next.dailyQuote) !== JSON.stringify(cur)
+  }
+  let aiChanged = null
+  if ('aiLetter' in body) {
+    if (!body.aiLetter || typeof body.aiLetter !== 'object') throw bad('AI 寄语设置无效')
+    const after = journal.normalizeAiLetterSettings(body.aiLetter)
+    next.aiLetter = after
+    aiChanged = { before: db.settings.aiLetter, after }
+  }
+  db.settings = next
+  if (aiChanged) journal.onLetterSettingsChanged(db, aiChanged.before, aiChanged.after)
+  if (dailyChanged) quotes.reconcileToday(db)
+  return { ok: true, settings: db.settings, daily: quotes.getToday(db) }
 }
 
 function parsePattern(pattern) {
@@ -318,22 +419,34 @@ export function createHandler(ctx) {
         if (r.method !== req.method) continue
         const m = r.re.exec(pathname)
         if (!m) continue
+        const store = ctx.workbench.store
+        const db = store.read()
+        const beforeJson = JSON.stringify(db)
+        const restore = () => {
+          try { const o = JSON.parse(beforeJson); for (const k of Object.keys(db)) delete db[k]; Object.assign(db, o) } catch { /* ignore */ }
+        }
         try {
           if (req.method !== 'GET') body = await readBody(req)
           const params = {}
           r.keys.forEach((k, i) => { params[k] = decodeURIComponent(m[i + 1]) })
-          const env = { ctx, db: ctx.workbench.store.read(), body, params, query: url.query, res, req, peer }
+          const env = { ctx, db, body, params, query: url.query, res, req, peer }
           const result = await r.handler(env)
-          // 所有写请求在响应前同步落盘（内存状态与磁盘一致），并触发自动备份钩子
-          if (req.method !== 'GET') { try { ctx.workbench.store.commit() } catch { /* ignore */ } }
+          // 仅当内存数据确有变化时才落盘（GET /quotes/today、/today 可能首次抽签/自动建记录）。
+          // 写失败绝不能吞掉：回滚内存并返回 503，避免界面显示“已保存”而磁盘没有。
+          let dirty = false
+          try { dirty = JSON.stringify(db) !== beforeJson } catch { dirty = true }
+          if (req.method !== 'GET' || dirty) {
+            try { store.commit() } catch (err) { restore(); throw err }
+          }
           // 处理器内部已响应（SSE 等）时不再写
           if (!res.headersSent) json(res, 200, result === undefined ? { ok: true } : result)
           return
         } catch (err) {
+          try { if (JSON.stringify(db) !== beforeJson) restore() } catch { /* ignore */ }
           if (res.headersSent) { res.end(); return }
           const status = err.status || 500
           if (status >= 500) console.warn('[personal-workbench]', req.method, pathname, err?.message, err?.stack)
-          json(res, status, { ok: false, error: err?.message || '服务器错误', status })
+          json(res, status, { ok: false, error: err?.message || '服务器错误', status, ...(err.code ? { code: err.code } : {}) })
           return
         }
       }

@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Store } from '../src/host/store.js'
 import * as captures from '../src/host/captures.js'
+import { addDays, todayKey } from '../src/host/time.js'
 
 function makeDb() {
   return { tasks: [], events: [], goals: [], inspirations: [], topics: [], materials: [], articles: [], captures: [], aiRuns: [], logs: [], focusSessions: [], platformPosts: [], commands: [], labs: [], decisions: [], incubations: [], libraryItems: [], styles: [], automations: [], automationRuns: [], recycle: [], backups: [], settings: { timezone: 'Asia/Shanghai' } }
@@ -12,7 +13,7 @@ test('拆分：一条日程 + 一条待办 + 一条灵感', () => {
   const cap = captures.createCapture(db, { text: '明天下午三点去银行，研究 AI 出海工具，失业焦虑可以写篇文章' })
   const p = captures.proposeSplit(db, cap)
   assert.deepEqual(p.items.map((i) => i.type), ['event', 'task', 'inspiration'])
-  assert.equal(p.items[0].startDate, '2026-12-24')
+  assert.equal(p.items[0].startDate, addDays(todayKey('Asia/Shanghai'), 1))
   assert.equal(p.items[0].startTime, '15:00')
 })
 

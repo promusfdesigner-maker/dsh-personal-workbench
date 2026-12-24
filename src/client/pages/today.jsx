@@ -1,9 +1,10 @@
 import React from 'react'
 import { useWorkbench } from '../store.jsx'
-import { Icon, Button, Checkbox, Tag, Modal, Input, Empty } from '../components.jsx'
+import { Icon, Button, Checkbox, Tag, Modal, Input, Empty, Toggle } from '../components.jsx'
 import { api } from '../api.js'
 import { TaskModal, EventModal, GoalModal, ArticleCreateModal, ArticlePickerModal, RescheduleModal } from '../editors.jsx'
 import { formatCn, weekdayLabel, todayKey } from '../dates.js'
+import { DailyQuoteBar, QuoteDrawer } from '../quotes.jsx'
 
 const MODULE_DEFS = [
   { id: 'today3', label: '今天三件事' },
@@ -34,6 +35,8 @@ function normalizeLayout(saved) {
 export function TodayPage({ navigate }) {
   const { state, run, refresh } = useWorkbench()
   const [today, setToday] = React.useState(null)
+  const [quoteDq, setQuoteDq] = React.useState(null)
+  const [drawer, setDrawer] = React.useState(null)
   const [focusOpen, setFocusOpen] = React.useState(false)
   const [note, setNote] = React.useState('')
   const [layoutOpen, setLayoutOpen] = React.useState(false)
@@ -49,7 +52,21 @@ export function TodayPage({ navigate }) {
     try { setToday(await api.today()) } catch { /* ignore */ }
   }, [])
 
+  const todayDateRef = React.useRef(null)
+  todayDateRef.current = today?.date || null
+
+  // 每日一言：始终让服务端按工作台时区返回「今天」；跨日（休眠/聚焦/零点）时一并重载首页数据。
+  const loadQuote = React.useCallback(async () => {
+    try {
+      const r = await api.quotesToday()
+      setQuoteDq(r)
+      if (r && r.date && todayDateRef.current && r.date !== todayDateRef.current) reloadToday()
+      return r
+    } catch { /* 保留旧展示，不阻塞首页 */ return null }
+  }, [reloadToday])
+
   React.useEffect(() => { reloadToday() }, [state, reloadToday])
+  React.useEffect(() => { loadQuote() }, [today?.date, state?.settings?.dailyQuote?.enabled, loadQuote])
 
   const act = async (fn, opts) => {
     const r = await run(fn, opts)
@@ -101,9 +118,17 @@ export function TodayPage({ navigate }) {
 
   return React.createElement('div', { className: 'pwb-section' },
     React.createElement('div', { className: 'pwb-page-head' },
-      React.createElement('div', null,
+      React.createElement('div', { className: 'pwb-today-headmain' },
         React.createElement('h1', { className: 'pwb-h1' }, formatCn(today.date)),
-        React.createElement('p', { className: 'pwb-sub' }, weekdayLabel(today.date) + ' · ' + (today.overdue.length ? `${today.overdue.length} 项已逾期` : '一切就绪')),
+        React.createElement('div', { className: 'pwb-today-subrow' },
+          React.createElement('p', { className: 'pwb-sub pwb-today-sub' }, weekdayLabel(today.date) + ' · ' + (today.overdue.length ? `${today.overdue.length} 项已逾期` : '一切就绪')),
+          React.createElement(DailyQuoteBar, {
+            dq: quoteDq, setDq: setQuoteDq, reloadQuote: loadQuote, navigate,
+            onOpen: (id) => setDrawer({ quoteId: id, quote: quoteDq?.quote || null, startWriting: false }),
+            onWrite: (id) => setDrawer({ quoteId: id || quoteDq?.quote?.quoteId || quoteDq?.quote?.id, quote: quoteDq?.quote || null, startWriting: true }),
+            onQuoteChanged: () => { loadQuote() },
+          }),
+        ),
       ),
       React.createElement('div', { className: 'pwb-actions' },
         React.createElement(Button, { variant: 'ghost', size: 'sm', icon: 'layout', onClick: () => setLayoutOpen(true) }, '布局'),
@@ -117,6 +142,13 @@ export function TodayPage({ navigate }) {
 
     focusOpen ? React.createElement(FocusPicker, { onClose: () => setFocusOpen(false), onSave: saveFocus, current: today.focus.map((t) => t.id) }) : null,
     layoutOpen ? React.createElement(LayoutModal, { layout, onClose: () => setLayoutOpen(false), onSave: async (next) => { await run(() => api.saveSettings({ homeModules: next.map((m, i) => ({ id: m.id, hidden: !!m.hidden, order: i })) }), { successMsg: '已保存布局' }); setLayoutOpen(false) } }) : null,
+    drawer ? React.createElement(QuoteDrawer, {
+      key: (drawer.quoteId || 'q') + ':' + (drawer.startWriting ? 'write' : 'view'),
+      quoteId: drawer.quoteId, quoteSnapshot: drawer.quote || quoteDq?.quote || null,
+      startWriting: !!drawer.startWriting, navigate,
+      onClose: () => setDrawer(null),
+      onQuoteChanged: () => { loadQuote(); reloadToday() },
+    }) : null,
     editingTask ? React.createElement(TaskModal, { task: editingTask, defaultDate: editingTask.id ? undefined : today.date, onClose: () => setEditingTask(null), onSaved: () => { setEditingTask(null); reloadToday() } }) : null,
     editingEvent ? React.createElement(EventModal, { event: editingEvent, defaultDate: today.date, onClose: () => setEditingEvent(null), onSaved: () => { setEditingEvent(null); reloadToday() } }) : null,
     editingGoal ? React.createElement(GoalModal, { goal: editingGoal, onClose: () => setEditingGoal(null), onSaved: () => { setEditingGoal(null); reloadToday() } }) : null,
@@ -302,6 +334,7 @@ function FocusPicker({ current, onSave, onClose }) {
 // ---------------------------------------------------------------------------
 
 function LayoutModal({ layout, onClose, onSave }) {
+  const { state, run } = useWorkbench()
   const [rows, setRows] = React.useState(() => layout.map((m) => ({ ...m })))
   const [busy, setBusy] = React.useState(false)
   const move = (i, dir) => {
@@ -323,6 +356,14 @@ function LayoutModal({ layout, onClose, onSave }) {
     ],
   },
     React.createElement('div', { style: { fontSize: 13, color: 'var(--pwb-muted)', marginBottom: 8 } }, '调整首页模块的顺序，或隐藏暂时不用的模块。'),
+    React.createElement('div', { className: 'pwb-layout-row', style: { marginBottom: 6 } },
+      React.createElement('span', { className: 'pwb-layout-label' }, '显示每日一言（日期下方）'),
+      React.createElement(Toggle, {
+        checked: state?.settings?.dailyQuote?.enabled !== false,
+        onChange: (v) => run(() => api.saveSettings({ dailyQuote: { enabled: v } }), { successMsg: v ? '已显示每日一言' : '已隐藏每日一言（记录保留）' }),
+      }),
+    ),
+    React.createElement('div', { style: { fontSize: 12, color: 'var(--pwb-muted)', margin: '0 0 10px' } }, '与设置 → 每日一言共用同一开关；关闭后首页不占位，历史与感悟全部保留。'),
     rows.map((m, i) => React.createElement('div', { key: m.id, className: 'pwb-layout-row', 'data-hidden': m.hidden ? '1' : '0' },
       React.createElement('span', { className: 'pwb-layout-label' }, MODULE_LABEL[m.id] || m.id),
       React.createElement(Button, { size: 'sm', variant: 'ghost', icon: 'up', 'aria-label': `上移${MODULE_LABEL[m.id] || ''}`, onClick: () => move(i, -1), disabled: i === 0 }),

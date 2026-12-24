@@ -1,6 +1,7 @@
 import React from 'react'
 import { useWorkbench } from './store.jsx'
 import { Icon, Button, Tag, Checkbox, Input, Textarea } from './components.jsx'
+import { SourceTrace } from './quotes.jsx'
 
 export function Assistant({ hidden }) {
   const { aiStatus, proposal, setProposal, api, run, refresh, pushToast } = useWorkbench()
@@ -49,6 +50,8 @@ function ProposalPanel({ proposal, setProposal, api, run, refresh, pushToast }) 
       React.createElement('div', null, '引擎：' + (proposal.engine === 'model' ? '模型' : '离线规则')),
       React.createElement('div', { style: { fontSize: 12 } }, '逐项勾选，确认后才会写入；写入后可撤销。'),
     ),
+    React.createElement(SourceTrace, { sourceContext: proposal.sourceContext }),
+    React.createElement('div', { className: 'pwb-q-tiny', 'data-pwb': 'proposal-ai-label' }, '以下为 AI/离线规则生成的提案（不是事实或诊断）；确认写入后才会保存，并保留来源关联。'),
     items.map((it, i) => React.createElement('div', { key: i, className: 'pwb-card', style: { padding: 10, display: 'flex', gap: 8, alignItems: 'flex-start' } },
       React.createElement(Checkbox, { checked: selected[i], onChange: () => toggle(i) }),
       React.createElement('div', { style: { flex: 1, display: 'flex', flexDirection: 'column', gap: 4 } },

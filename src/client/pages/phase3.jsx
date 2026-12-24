@@ -2,9 +2,10 @@ import React from 'react'
 import { useWorkbench } from '../store.jsx'
 import { Icon, Button, Tag, Modal, Input, Textarea, Select, Field, Empty, Progress } from '../components.jsx'
 import { api } from '../api.js'
+import { QuotesLibrary, ReflectionsLibrary } from '../quote-library.jsx'
 
-export function Phase3Page({ mode, params }) {
-  if (mode === 'library') return React.createElement(LibraryView, { initialTab: params?.tab })
+export function Phase3Page({ mode, params, navigate }) {
+  if (mode === 'library') return React.createElement(LibraryView, { initialTab: params?.tab, navigate })
   if (mode === 'lab') return React.createElement(LabView)
   if (mode === 'decisions') return React.createElement(DecisionsView)
   return React.createElement(IncubatorView)
@@ -14,18 +15,23 @@ export function Phase3Page({ mode, params }) {
 // 个人资料库 + 写作风格
 // ---------------------------------------------------------------------------
 
-function LibraryView({ initialTab }) {
+function LibraryView({ initialTab, navigate }) {
   const [tab, setTab] = React.useState(() => initialTab || localStorage.getItem('pwb.libraryTab') || 'library')
   React.useEffect(() => { if (initialTab) { setTab(initialTab); localStorage.setItem('pwb.libraryTab', initialTab) } }, [initialTab])
   const switchTab = (k) => { setTab(k); localStorage.setItem('pwb.libraryTab', k) }
   return React.createElement('div', { className: 'pwb-section' },
     React.createElement('h1', { className: 'pwb-h1' }, '个人资料库与写作风格'),
-    React.createElement('p', { className: 'pwb-sub' }, '本地资料与写作风格档案；私人日记默认不发给外部模型，引用区分本人记录、外部材料与 AI 推断。'),
+    React.createElement('p', { className: 'pwb-sub' }, '本地资料、每日一言、个人感悟与写作风格档案；私人日记默认不发给外部模型，引用区分本人记录、外部材料与 AI 推断。'),
     React.createElement('div', { className: 'pwb-row', style: { gap: 6, marginBottom: 12 } },
       React.createElement(Button, { size: 'sm', variant: tab === 'library' ? 'primary' : 'ghost', onClick: () => switchTab('library'), 'aria-pressed': tab === 'library' }, '资料库'),
       React.createElement(Button, { size: 'sm', variant: tab === 'styles' ? 'primary' : 'ghost', onClick: () => switchTab('styles'), 'aria-pressed': tab === 'styles' }, '风格档案'),
+      React.createElement(Button, { size: 'sm', variant: tab === 'quotes' ? 'primary' : 'ghost', onClick: () => switchTab('quotes'), 'aria-pressed': tab === 'quotes', 'data-pwb': 'library-tab-quotes' }, '每日一言'),
+      React.createElement(Button, { size: 'sm', variant: tab === 'reflections' ? 'primary' : 'ghost', onClick: () => switchTab('reflections'), 'aria-pressed': tab === 'reflections', 'data-pwb': 'library-tab-reflections' }, '我的感悟'),
     ),
-    tab === 'library' ? React.createElement(LibraryList) : React.createElement(StyleList),
+    tab === 'library' ? React.createElement(LibraryList)
+      : tab === 'styles' ? React.createElement(StyleList)
+        : tab === 'quotes' ? React.createElement(QuotesLibrary, { navigate })
+          : React.createElement(ReflectionsLibrary, { navigate }),
   )
 }
 

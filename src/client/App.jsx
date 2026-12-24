@@ -154,11 +154,11 @@ function WorkbenchApp({ onExit }) {
       case 'insights': return React.createElement(Phase2Page, { mode: 'insights' })
       case 'contentCalendar': return React.createElement(Phase2Page, { mode: 'contentCalendar' })
       case 'commands': return React.createElement(Phase2Page, { mode: 'commands' })
-      case 'library': return React.createElement(Phase3Page, { mode: 'library', params: pageParams })
+      case 'library': return React.createElement(Phase3Page, { mode: 'library', params: pageParams, navigate: go })
       case 'lab': return React.createElement(Phase3Page, { mode: 'lab' })
       case 'decisions': return React.createElement(Phase3Page, { mode: 'decisions' })
       case 'incubator': return React.createElement(Phase3Page, { mode: 'incubator' })
-      case 'settings': return React.createElement(SettingsPage)
+      case 'settings': return React.createElement(SettingsPage, { navigate: go })
       default: return React.createElement(TodayPage, { navigate: go })
     }
   }, [nav, state, pageParams, go])

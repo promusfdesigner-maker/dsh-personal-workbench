@@ -185,8 +185,8 @@ function applyOperation(db, operation, { items, context }) {
       const created = []
       for (const it of items) {
         if (!it.title) continue
-        const t = createTopic(db, { title: it.title, direction: it.direction, audience: it.audience, painPoint: it.painPoint, coreIdea: it.coreIdea, platform: it.platform, format: it.format, inspirationIds: context.inspirationIds || [] })
-        created.push({ type: 'topic', id: t.id })
+        const t = createTopic(db, { title: it.title, direction: it.direction, audience: it.audience, painPoint: it.painPoint, coreIdea: it.coreIdea, platform: it.platform, format: it.format, inspirationIds: it.inspirationIds || context.inspirationIds || [] })
+        created.push({ type: 'topic', id: t.id, inspirationIds: t.inspirationIds })
       }
       return { created }
     }
@@ -242,8 +242,17 @@ function undoOperation(db, operation, result) {
       for (const c of result.created || []) {
         const i = db.topics.findIndex((x) => x.id === c.id)
         if (i >= 0) db.topics.splice(i, 1)
+        for (const iid of c.inspirationIds || []) {
+          const insp = getInspiration(db, iid)
+          if (insp) insp.topicIds = (insp.topicIds || []).filter((x) => x !== c.id)
+        }
       }
       return { ok: true }
+    case 'createOutline':
+      return { ok: true }
+    case 'goalBreakdown': {
+      return { ok: true }
+    }
     case 'generateDraft': {
       const a = getArticle(db, result.articleId)
       if (a && a.versions.length) { const last = a.versions.pop(); a.content = a.versions[a.versions.length - 1]?.content || '' }
@@ -266,13 +275,15 @@ function undoOperation(db, operation, result) {
 
 /** 提炼选题（模型）或离线启发式候选。 */
 export async function generateTopicCandidates(ctx, db, inspirationIds) {
-  const inspirations = inspirationIds.map((id) => getInspiration(db, id)).filter(Boolean)
-  const text = inspirations.map((i) => i.content || i.title).join('\n')
+  const inspirations = (Array.isArray(inspirationIds) ? inspirationIds : []).map((id) => getInspiration(db, id)).filter(Boolean)
+  const text = inspirations.map((i) => [i.title, i.content, i.myThoughts ? `【我的感悟】${i.myThoughts}` : ''].filter(Boolean).join('\n')).join('\n')
   if (aiAvailable(ctx) && text) {
     try {
       const prompt = [
         '你是内容策划助手。基于以下灵感，给出 3-5 个选题方向。',
-        '不要虚构数据或热度。返回 JSON 数组，每项字段：title, direction, audience, painPoint, coreIdea, platform, format, rationale。',
+        '不要虚构数据或热度。灵感中可能夹带用户引用的一言原句（标记为【引用】）、AI 曾写的分析（标记为【AI 解读】）与用户自己的真实经历（标记为【我的感悟】），不得把引用或 AI 分析当成用户经历。',
+        '返回 JSON 数组，每项字段：title, direction, audience, painPoint, coreIdea, platform, format, rationale。',
+        '每条中的【引用】是原句原文，【AI 解读】只是模型此前的分析而非事实，【我的感悟】才是用户本人写下的经历；请优先从用户真实经历出发，不要编造。',
         `灵感：\n${text}`,
       ].join('\n')
       const { text: out } = await callModel(ctx, { system: '你输出严格 JSON。', user: prompt, maxTokens: 2000 })
@@ -286,31 +297,65 @@ export async function generateTopicCandidates(ctx, db, inspirationIds) {
   return { engine: 'offline', items: offlineTopics(text, inspirations) }
 }
 
-function offlineTopics(text, inspirations) {
-  const title = inspirations.map((i) => i.title || (i.content || '').slice(0, 30)).find(Boolean) || '未命名选题'
-  return [{
-    title,
-    direction: '', audience: '', painPoint: '', coreIdea: (text || '').slice(0, 60), platform: '公众号', format: '文章',
-    rationale: '离线模式：未调用模型，仅据灵感标题生成占位选题，方向等信息待补充。',
-  }]
+/** 离线启发式：仅据已保存的灵感做结构化整理，明确标注为本地规则，不冒充模型生成。 */
+export function offlineTopics(text, inspirations) {
+  const first = inspirations[0] || {}
+  const title = String(first.title || '').trim() || (text || '').slice(0, 30) || '未命名选题'
+  const quote = first.sourceQuote?.text || ''
+  const thoughts = String(first.myThoughts || '').replace(/[「」\n]+/g, ' ').trim()
+  const base = { direction: '', platform: '公众号', format: '文章' }
+  return [
+    {
+      ...base,
+      title: `从「${title.slice(0, 34)}」说起：一个值得展开的问题`,
+      direction: '问题切入：先讲清真实困惑，再给读者可带走的一个视角',
+      audience: '有相似经历、想把想法写成文章的读者',
+      painPoint: '想做得好，却被“第一篇就要写得好”的期待卡住',
+      coreIdea: thoughts.slice(0, 100) || (text || '').slice(0, 100),
+      rationale: '离线规则：据灵感标题整理的问题式选题，未调用模型，方向与受众供参考。',
+    },
+    {
+      ...base,
+      title: `慢一点，反而走得更远？${quote ? `读「${quote.slice(0, 18)}」` : '从小步开始的练习'}`,
+      direction: '原句引人 + 个人经历：把古人的一句话落到今天的日常',
+      audience: '希望养成长期习惯的读者',
+      painPoint: '期待立刻看到成果，忽略持续的小步积累',
+      coreIdea: (thoughts || text || '').slice(0, 120),
+      rationale: '离线规则：沿用语录主题与本人感悟整理的引入式选题，未调用模型。',
+    },
+    {
+      ...base,
+      title: '先允许自己写得不好：把目标缩小到今天能完成的一步',
+      direction: '行动建议式：给出温和、可立即开始的小练习',
+      audience: '刚开始写作或重启创作的人',
+      painPoint: '完美主义让开始变得困难',
+      coreIdea: quote ? `以「${quote.slice(0, 30)}」为引，结合个人经历谈小步行动。` : (text || '').slice(0, 120),
+      rationale: '离线规则：据灵感关键词生成的行动式选题，未调用模型；请在确认前自行修改。',
+    },
+  ]
 }
 
 /** 生成大纲（模型）或离线三段式。 */
-export async function generateOutline(ctx, db, { articleId, topicId }) {
+export async function generateOutline(ctx, db, { articleId, topicId }, runSource = null) {
   const a = getArticle(db, articleId)
   const topic = topicId ? getTopic(db, topicId) : null
-  const seed = (a?.content || a?.title || topic?.title || '').slice(0, 2000)
+  let sourceMaterial = ''
+  if (topic?.inspirationIds?.length) {
+    sourceMaterial = topic.inspirationIds.map((id) => getInspiration(db, id)).filter(Boolean).map((i) => [i.title, i.myThoughts ? `【我的感悟】${i.myThoughts}` : '', i.sourceQuote ? `【引用】${i.sourceQuote.text}${i.sourceQuote.signature ? ` —— ${i.sourceQuote.signature}` : ''}` : ''].filter(Boolean).join('\n')).join('\n\n')
+  }
+  if (Array.isArray(runSource) && runSource.length) sourceMaterial = [sourceMaterial, ...runSource.map((i) => [i.title, i.myThoughts ? `【我的感悟】${i.myThoughts}` : '', i.sourceQuote ? `【引用】${i.sourceQuote.text}${i.sourceQuote.signature ? ` —— ${i.sourceQuote.signature}` : ''}` : ''].filter(Boolean).join('\n'))].filter(Boolean).join('\n\n')
+  const seed = [a?.title, (a?.content || '').slice(0, 1600), sourceMaterial].filter(Boolean).join('\n').slice(0, 3000) || (topic?.title || '').slice(0, 2000)
   if (aiAvailable(ctx) && seed) {
     try {
-      const prompt = `为以下主题拟一份文章大纲，返回 JSON 数组，每项 {level:1|2, text}。主题：\n${seed}`
+      const prompt = `为以下主题拟一份文章大纲，返回 JSON 数组，每项 {level:1|2, text}。若素材中有【引用】那是他人原文，【我的感悟】才是用户本人经历；不得编造个人经历或把引用当作用户经历。主题：\n${seed}`
       const { text } = await callModel(ctx, { system: '你输出严格 JSON 数组。', user: prompt, maxTokens: 2000 })
       const arr = extractJson(text)
-      return { engine: 'model', items: arr.filter((x) => x && x.text).slice(0, 40) }
+      return { engine: 'model', items: arr.filter((x) => x && x.text).slice(0, 40), sourceContext: runSource || null }
     } catch (err) {
-      return { engine: 'offline', fallbackReason: err.message, items: offlineOutline(seed) }
+      return { engine: 'offline', fallbackReason: err.message, items: offlineOutline(seed), sourceContext: runSource || null }
     }
   }
-  return { engine: 'offline', items: offlineOutline(seed) }
+  return { engine: 'offline', items: offlineOutline(seed), sourceContext: runSource || null }
 }
 
 function offlineOutline(seed) {
@@ -324,21 +369,22 @@ function offlineOutline(seed) {
 }
 
 /** 生成初稿（模型）或离线模板稿。 */
-export async function generateDraft(ctx, db, { articleId }) {
+export async function generateDraft(ctx, db, { articleId }, runSource = null) {
   const a = getArticle(db, articleId)
   const topic = a?.topicId ? getTopic(db, a.topicId) : null
   const outline = (a?.outline || []).map((o) => o.text).join('\n')
-  const seed = [a?.title, topic?.coreIdea, outline].filter(Boolean).join('\n')
+  const srcText = (Array.isArray(runSource) ? runSource : []).map((i) => [i.title, i.myThoughts ? `【我的感悟】${i.myThoughts}` : '', i.sourceQuote ? `【引用】${i.sourceQuote.text}` : ''].filter(Boolean).join('\n')).join('\n\n')
+  const seed = [a?.title, topic?.coreIdea, outline, srcText].filter(Boolean).join('\n').slice(0, 6000)
   if (aiAvailable(ctx) && seed) {
     try {
-      const prompt = `根据以下标题与大纲写一篇 Markdown 初稿（中文，正文直接开始，不要多余说明）。\n${seed}`
+      const prompt = `根据以下标题、大纲与来源素材写一篇 Markdown 初稿（中文，正文直接开始，不要多余说明）。【引用】是他人原文，不可冒充本人原创；【我的感悟】是用户本人经历，只能按其原意使用，不得添加未经授权的私人细节。\n${seed}`
       const { text } = await callModel(ctx, { system: '你是专业中文作者。', user: prompt, maxTokens: 4000 })
-      return { engine: 'model', content: text }
+      return { engine: 'model', content: text, sourceContext: runSource || null }
     } catch (err) {
-      return { engine: 'offline', fallbackReason: err.message, content: offlineDraft(a, topic, outline) }
+      return { engine: 'offline', fallbackReason: err.message, content: offlineDraft(a, topic, outline), sourceContext: runSource || null }
     }
   }
-  return { engine: 'offline', content: offlineDraft(a, topic, outline) }
+  return { engine: 'offline', content: offlineDraft(a, topic, outline), sourceContext: runSource || null }
 }
 
 function offlineDraft(a, topic, outline) {
@@ -405,4 +451,18 @@ export async function chat(ctx, { message, context = {} }) {
     }
   }
   return { engine: 'offline', reply: '（离线：当前没有可用模型。你可以继续使用工作台的记录、写作、排期与保存等本地功能。）' }
+}
+
+
+/** 沿 大纲/稿件 → 选题 → 灵感 收集已保存的来源快照（只读，供运行上下文追溯）。 */
+export function articleSourceContext(db, articleId) {
+  const a = getArticle(db, articleId)
+  const topic = a?.topicId ? getTopic(db, a.topicId) : null
+  if (!topic) return []
+  return (topic.inspirationIds || []).map((id) => getInspiration(db, id)).filter(Boolean).map((i) => ({
+    inspirationId: i.id, title: i.title,
+    sourceQuote: i.sourceQuote || null,
+    sourceReflections: (i.sourceReflections || []).map((r) => ({ id: r.id, content: r.content, createdAt: r.createdAt })),
+    myThoughts: i.myThoughts || '',
+  }))
 }

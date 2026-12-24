@@ -1,7 +1,8 @@
 // 个人工作台 · 备份/恢复、回收站、Markdown 导出、自动备份
 import { mkdirSync, readFileSync, writeFileSync, readdirSync, existsSync, cpSync, statSync, renameSync } from 'node:fs'
 import { join, basename } from 'node:path'
-import { newId, nowIso, SCHEMA_VERSION, filesDir, dataRoot } from './store.js'
+import { newId, nowIso, SCHEMA_VERSION, filesDir, dataRoot, migrate } from './store.js'
+import { ensureCollections, reconcileToday } from './quotes.js'
 
 const BACKUP_DIR = () => join(dataRoot(), 'backups')
 
@@ -12,8 +13,11 @@ export function validateImport(data) {
   if (!data || typeof data !== 'object') return { ok: false, error: '数据格式错误' }
   if (!data.schemaVersion || !Array.isArray(data.tasks)) return { ok: false, error: '不是有效的工作台数据' }
   if (data.schemaVersion > SCHEMA_VERSION) return { ok: false, error: `数据版本 ${data.schemaVersion} 高于当前支持版本 ${SCHEMA_VERSION}` }
+  if (data.schemaVersion < 1 || !Number.isFinite(Number(data.schemaVersion))) return { ok: false, error: '数据版本无效' }
   return { ok: true }
 }
+
+const NEW_COLLECTIONS = ['quotes', 'quoteMeta', 'quoteDaily', 'quoteDecks', 'quoteHistory', 'reflections', 'reflectionDrafts', 'aiLetters']
 
 /** 统计导入预览。 */
 export function importPreview(data) {
@@ -26,6 +30,8 @@ export function importPreview(data) {
       articles: count('articles'), captures: count('captures'), logs: count('logs'),
       labs: count('labs'), decisions: count('decisions'), incubations: count('incubations'),
       libraryItems: count('libraryItems'), styles: count('styles'),
+      quotes: count('quotes'), quoteHistory: count('quoteHistory'), reflections: count('reflections'),
+      reflectionDrafts: count('reflectionDrafts'), quoteMeta: count('quoteMeta'), quoteDaily: count('quoteDaily'), aiLetters: count('aiLetters'),
     },
   }
 }
@@ -35,7 +41,8 @@ export function exportData(db) {
   const copy = JSON.parse(JSON.stringify(db))
   delete copy.backups
   delete copy._recoverNotice
-  return { schemaVersion: copy.schemaVersion, exportedAt: nowIso(), data: copy }
+  delete copy._migration
+  return { schemaVersion: copy.schemaVersion || SCHEMA_VERSION, exportedAt: nowIso(), data: copy }
 }
 
 /** 导入：先校验、自动备份当前数据，再整体替换（保留 settings 主题等可合并）。 */
@@ -45,14 +52,19 @@ export function importData(db, payload, opts = {}) {
   if (!valid.ok) return valid
   const before = exportData(db)
   const backupName = createBackupFile(before.data, 'pre-import')
-  // 合并：保留当前主题偏好，其余用导入内容。
+  // 合并：保留当前主题偏好（以及迁移提示），其余用导入内容。旧版本备份先补齐到当前 schema。
   const keepSettings = db.settings
+  let migrated
+  if (Number(data.schemaVersion) < SCHEMA_VERSION) migrated = migrate(JSON.parse(JSON.stringify(data)))
+  else migrated = JSON.parse(JSON.stringify(data))
   for (const key of Object.keys(db)) delete db[key]
-  Object.assign(db, JSON.parse(JSON.stringify(data)))
+  Object.assign(db, migrated)
   if (opts.keepTheme !== false && keepSettings?.theme) db.settings.theme = keepSettings.theme
   db.backups = db.backups || []
+  ensureCollections(db)
+  reconcileToday(db)
   db._recoverNotice = null
-  return { ok: true, preview: importPreview(data), backupCreated: backupName }
+  return { ok: true, preview: importPreview(data), importedVersion: Number(data.schemaVersion) || 1, backupCreated: backupName }
 }
 
 /** 创建备份文件，返回文件名。 */
@@ -112,23 +124,31 @@ export function restoreBackup(db, name) {
 // 回收站
 // ---------------------------------------------------------------------------
 
-const COLLECTIONS = ['tasks', 'events', 'goals', 'inspirations', 'topics', 'materials', 'articles', 'captures', 'logs', 'platformPosts', 'commands', 'labs', 'decisions', 'incubations', 'libraryItems', 'styles']
+const COLLECTIONS = ['tasks', 'events', 'goals', 'inspirations', 'topics', 'materials', 'articles', 'captures', 'logs', 'platformPosts', 'commands', 'labs', 'decisions', 'incubations', 'libraryItems', 'styles', 'quotes', 'reflections']
 
 export function softDelete(db, kind, id) {
+  if (!COLLECTIONS.includes(kind)) return { ok: false, error: '未知类型' }
   const coll = db[kind]
   if (!Array.isArray(coll)) return { ok: false, error: '未知类型' }
   const idx = coll.findIndex((x) => x.id === id)
   if (idx < 0) return { ok: false, error: '对象不存在' }
   const [obj] = coll.splice(idx, 1)
+  db.recycle = Array.isArray(db.recycle) ? db.recycle : []
   db.recycle.push({ recycleId: newId('rc'), kind, object: obj, deletedAt: nowIso() })
+  if (kind === 'quotes' || kind === 'reflections') reconcileToday(db)
   return { ok: true, recycle: db.recycle[db.recycle.length - 1] }
 }
 
 export function restoreRecycled(db, recycleId) {
   const idx = db.recycle.findIndex((r) => r.recycleId === recycleId)
   if (idx < 0) return { ok: false, error: '回收站条目不存在' }
-  const [entry] = db.recycle.splice(idx, 1)
-  if (Array.isArray(db[entry.kind])) db[entry.kind].push(entry.object)
+  const entry = db.recycle[idx]
+  if (!COLLECTIONS.includes(entry.kind) || !Array.isArray(db[entry.kind])) return { ok: false, error: '回收站条目的类型无法恢复' }
+  const obj = entry.object
+  if (!obj || typeof obj !== 'object' || (obj.id && db[entry.kind].some((x) => x.id === obj.id))) return { ok: false, error: '同一条记录已存在，未重复恢复' }
+  db.recycle.splice(idx, 1)
+  db[entry.kind].push(obj)
+  if (entry.kind === 'quotes' || entry.kind === 'reflections') reconcileToday(db)
   return { ok: true, object: entry.object }
 }
 

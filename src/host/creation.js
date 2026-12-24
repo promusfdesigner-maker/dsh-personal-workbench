@@ -26,6 +26,13 @@ export function newInspiration(input = {}) {
     status: 'active', // active | incubating | converted | archived
     topicIds: [],
     materialIds: [],
+    // 每日一言转入时的来源回链与快照（普通灵感为空，不强制存在）。独立编辑不修改这些字段。
+    ...(input.origin ? { origin: input.origin } : {}),
+    ...(input.quoteId ? { quoteId: input.quoteId } : {}),
+    ...(input.sourceQuote ? { sourceQuote: input.sourceQuote } : {}),
+    ...(Array.isArray(input.sourceReflections) ? { sourceReflections: input.sourceReflections } : {}),
+    ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}),
+    ...(input.convertedAt ? { convertedAt: input.convertedAt } : {}),
     createdAt: now,
     updatedAt: now,
   }

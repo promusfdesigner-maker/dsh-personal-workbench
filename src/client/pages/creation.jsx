@@ -2,11 +2,25 @@ import React from 'react'
 import { useWorkbench } from '../store.jsx'
 import { Icon, Button, Checkbox, Tag, Modal, Input, Textarea, Select, Field, Empty } from '../components.jsx'
 import { api } from '../api.js'
+import { InspirationDetail, SourceTrace } from '../quotes.jsx'
 
 const TOPIC_COLS = [['planned', '待策划'], ['collecting', '素材收集'], ['writing', '写作中'], ['to_publish', '待发布'], ['published', '已发布']]
 
-export function CreationPage({ params }) {
+export function CreationPage({ params, navigate }) {
+  const { refresh, pushToast } = useWorkbench()
   const [tab, setTab] = React.useState(() => params?.tab || localStorage.getItem('pwb.creationTab') || 'inspirations')
+  // 选题看板 → 写文章：创建关联该选题的稿件，保留 原句/感悟/灵感 → 选题 → 大纲 的追溯链。
+  const startArticleFromTopic = React.useCallback(async (topic, title) => {
+    try {
+      const res = await api.create('articles', { title: title || topic.title || '未命名稿件', topicId: topic.id })
+      if (!res || !res.id) throw new Error('创建稿件失败')
+      await refresh(true)
+      localStorage.setItem('pwb.articleId', res.id)
+      localStorage.setItem('pwb.creationTab', 'articles')
+      setTab('articles')
+      pushToast('已从选题新建稿件，并保留来源关联', 'success')
+    } catch (err) { pushToast(err.message || '创建稿件失败', 'error') }
+  }, [refresh, pushToast])
   React.useEffect(() => {
     if (params?.tab) { setTab(params.tab); localStorage.setItem('pwb.creationTab', params.tab) }
   }, [params?.tab, params?.articleId])
@@ -21,8 +35,8 @@ export function CreationPage({ params }) {
     React.createElement('div', { className: 'pwb-row', style: { gap: 6, marginBottom: 12 } },
       [['inspirations', '灵感池'], ['topics', '选题看板'], ['articles', '写作']].map(([k, l]) => React.createElement(Button, { key: k, size: 'sm', variant: tab === k ? 'primary' : 'ghost', onClick: () => switchTab(k), 'aria-pressed': tab === k }, l)),
     ),
-    tab === 'inspirations' ? React.createElement(InspirationsView)
-      : tab === 'topics' ? React.createElement(TopicsView)
+    tab === 'inspirations' ? React.createElement(InspirationsView, { navigate })
+      : tab === 'topics' ? React.createElement(TopicsView, { onWrite: startArticleFromTopic })
         : React.createElement(ArticlesView, { initialArticleId: params?.articleId }),
   )
 }
@@ -31,20 +45,37 @@ export function CreationPage({ params }) {
 // 灵感池
 // ---------------------------------------------------------------------------
 
-function InspirationsView() {
+function InspirationsView({ navigate }) {
   const { state, run, setProposal, setAiPanelOpen, refresh } = useWorkbench()
   const [selected, setSelected] = React.useState([])
   const [filter, setFilter] = React.useState('')
   const [editing, setEditing] = React.useState(null)
+  const [detailId, setDetailId] = React.useState(null)
 
   const inspirations = (state?.inspirations || []).filter((i) => i.status !== 'archived')
   const shown = inspirations.filter((i) => !filter || (i.tags || []).includes(filter) || (i.source || '').includes(filter))
+  const detailInsp = detailId ? inspirations.find((i) => i.id === detailId) || null : null
+
+  // 「查看灵感」：从每日一言/感悟转入成功后，打开对应灵感并滚动到卡片
+  React.useEffect(() => {
+    let id = null
+    try { id = localStorage.getItem('pwb.inspirationFocus'); if (id) localStorage.removeItem('pwb.inspirationFocus') } catch { /* ignore */ }
+    if (!id) return
+    const target = (state?.inspirations || []).find((i) => i.id === id)
+    if (!target) return
+    setDetailId(id)
+    setTimeout(() => {
+      const el = document.getElementById('pwb-insp-' + id)
+      if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center' })
+    }, 100)
+  }, [])
 
   const genTopics = async () => {
     if (!selected.length) return
     const res = await run(() => api.aiTopics(selected))
     if (res.ok && res.res.items) {
-      setProposal({ runId: res.res.run.id, operation: 'createTopics', items: res.res.items, engine: res.res.engine })
+      const sc = res.res.sourceContext || (res.res.run && res.res.run.context && res.res.run.context.sourceContext) || []
+      setProposal({ runId: res.res.run.id, operation: 'createTopics', items: res.res.items, engine: res.res.engine, sourceContext: sc })
       setAiPanelOpen(true)
     }
   }
@@ -58,21 +89,30 @@ function InspirationsView() {
     ),
     shown.length === 0 ? React.createElement(Empty, { title: '还没有灵感', hint: '在收集箱记录，或直接新建一条灵感。' }) :
       React.createElement('div', { className: 'pwb-grid cols-2' },
-        shown.map((i) => React.createElement('div', { key: i.id, className: 'pwb-card', style: { position: 'relative' } },
+        shown.map((i) => React.createElement('div', { key: i.id, id: 'pwb-insp-' + i.id, className: 'pwb-card', style: { position: 'relative' }, 'data-origin': i.origin || '' },
           React.createElement('div', { style: { position: 'absolute', top: 12, left: 12 } }, React.createElement(Checkbox, { checked: selected.includes(i.id), onChange: () => setSelected((s) => s.includes(i.id) ? s.filter((x) => x !== i.id) : [...s, i.id]) })),
           React.createElement('div', { style: { paddingLeft: 28 } },
-            React.createElement('div', { style: { fontWeight: 600, fontSize: 15, marginBottom: 4 } }, i.title || '（无标题）'),
+            React.createElement('button', { type: 'button', className: 'pwb-q-insp-titlebtn', style: { fontWeight: 600, fontSize: 15, marginBottom: 4 }, onClick: () => setDetailId(i.id), title: '查看灵感详情与来源追溯' }, i.title || '（无标题）'),
             React.createElement('div', { style: { fontSize: 14, color: 'var(--pwb-muted)', marginBottom: 8, whiteSpace: 'pre-wrap' } }, (i.content || '').slice(0, 160)),
+            (i.origin === 'daily-quote' || i.sourceQuote) ? React.createElement('div', { className: 'pwb-q-originmini' },
+              React.createElement(Tag, { tone: 'green' }, '来自每日一言'),
+              i.sourceQuote ? React.createElement('span', { className: 'pwb-q-tiny' }, '“' + String(i.sourceQuote.text || '').slice(0, 36) + ((i.sourceQuote.text || '').length > 36 ? '…' : '') + '”') : null,
+            ) : null,
             React.createElement('div', { className: 'pwb-row', style: { gap: 4 } },
               (i.tags || []).slice(0, 4).map((t) => React.createElement(Tag, { key: t, tone: 'purple' }, t)),
               i.source ? React.createElement(Tag, { tone: 'blue' }, i.source) : null,
               React.createElement('span', { style: { marginLeft: 'auto', fontSize: 12, color: 'var(--pwb-muted)' } }, (i.createdAt || '').slice(0, 10)),
             ),
+            React.createElement(Button, { size: 'sm', variant: 'ghost', icon: 'link', onClick: () => setDetailId(i.id), style: { marginTop: 6 } }, (i.origin === 'daily-quote' || i.sourceQuote) ? '详情 / 来源' : '详情'),
             React.createElement(Button, { size: 'sm', variant: 'ghost', icon: 'settings', onClick: () => setEditing(i), style: { marginTop: 6 } }, '编辑'),
           ),
         )),
       ),
     editing ? React.createElement(InspirationModal, { inspiration: editing, onClose: () => setEditing(null), onSave: async (body, id) => { if (id) await run(() => api.update('inspirations', id, body)); else await run(() => api.create('inspirations', body)); setEditing(null) } }) : null,
+    detailInsp ? React.createElement(InspirationDetail, {
+      inspiration: detailInsp, onClose: () => setDetailId(null), navigate,
+      onEdit: (insp) => { setDetailId(null); setEditing(insp) },
+    }) : null,
   )
 }
 
@@ -93,7 +133,7 @@ function InspirationModal({ inspiration, onSave, onClose }) {
 // 选题看板
 // ---------------------------------------------------------------------------
 
-function TopicsView() {
+function TopicsView({ onWrite }) {
   const { state, run } = useWorkbench()
   const [editing, setEditing] = React.useState(null)
   const topics = state?.topics || []
@@ -112,15 +152,16 @@ function TopicsView() {
         )),
       )),
     ),
-    editing ? React.createElement(TopicModal, { topic: editing, onClose: () => setEditing(null), onSave: async (body, id) => { if (id) await run(() => api.update('topics', id, body)); else await run(() => api.create('topics', body)); setEditing(null) }, onPublish: (id, pub) => run(() => api.act('topics', id, 'publish', pub), { successMsg: '已登记发布' }) }) : null,
+    editing ? React.createElement(TopicModal, { topic: editing, onClose: () => setEditing(null), onSave: async (body, id) => { if (id) await run(() => api.update('topics', id, body)); else await run(() => api.create('topics', body)); setEditing(null) }, onWrite, onPublish: (id, pub) => run(() => api.act('topics', id, 'publish', pub), { successMsg: '已登记发布' }) }) : null,
   )
 }
 
-function TopicModal({ topic, onSave, onClose, onPublish }) {
+function TopicModal({ topic, onSave, onClose, onPublish, onWrite }) {
   const [t, setT] = React.useState(() => ({ title: topic.title || '', direction: topic.direction || '', audience: topic.audience || '', painPoint: topic.painPoint || '', coreIdea: topic.coreIdea || '', platform: topic.platform || '', format: topic.format || '', plannedPublishAt: topic.plannedPublishAt || '' }))
   const [pubUrl, setPubUrl] = React.useState(topic.published?.url || '')
   return React.createElement(Modal, { title: topic.id ? '选题详情' : '新选题', onClose, width: 620, footer: [
-    topic.id && topic.status !== 'published' ? React.createElement(Button, { key: 'p', size: 'sm', icon: 'send', onClick: () => onPublish(topic.id, { platform: t.platform, url: pubUrl }) }, '登记发布') : null,
+    topic.id && onWrite ? React.createElement(Button, { key: 'w', size: 'sm', icon: 'pen', onClick: async () => { await onSave({ ...t, plannedPublishAt: t.plannedPublishAt || null }, topic.id); onWrite({ ...topic, ...t }, t.title) } }, '写文章') : null,
+    topic.id && topic.status !== 'published' ? React.createElement(Button, { key: 'p', size: 'sm', icon: 'send', onClick: () => { if (confirm('发布前请检查：选题或后续稿件中是否含有个人感悟、日记等私人内容？')) onPublish(topic.id, { platform: t.platform, url: pubUrl }) } }, '登记发布') : null,
     React.createElement(Button, { key: 'c', variant: 'ghost', onClick: onClose }, '关闭'),
     React.createElement(Button, { key: 'o', variant: 'primary', onClick: () => onSave({ ...t, plannedPublishAt: t.plannedPublishAt || null }, topic.id) }, '保存'),
   ] },
@@ -178,6 +219,11 @@ function Editor({ article }) {
   const [content, setContent] = React.useState(article.content || '')
   const [title, setTitle] = React.useState(article.title || '')
   const [saved, setSaved] = React.useState(true)
+  const [traceOpen, setTraceOpen] = React.useState(false)
+  const topic = (state?.topics || []).find((t) => t.id === article.topicId) || null
+  const sourceContext = topic
+    ? (topic.inspirationIds || []).map((id) => (state?.inspirations || []).find((i) => i.id === id)).filter(Boolean).map((i) => ({ inspirationId: i.id, title: i.title, sourceQuote: i.sourceQuote || null, sourceReflections: i.sourceReflections || [], myThoughts: i.myThoughts || '' }))
+    : []
   const [versionOpen, setVersionOpen] = React.useState(false)
   const [rewrite, setRewrite] = React.useState(null)
   const textareaRef = React.useRef(null)
@@ -200,11 +246,11 @@ function Editor({ article }) {
 
   const genOutline = async () => {
     const res = await run(() => api.aiOutline(article.id, article.topicId))
-    if (res.ok && res.res.items) { setProposal({ runId: res.res.run.id, operation: 'createOutline', items: res.res.items, engine: res.res.engine }); setAiPanelOpen(true) }
+    if (res.ok && res.res.items) { const sc = (res.res.run && res.res.run.context && res.res.run.context.sourceContext) || res.res.sourceContext || []; setProposal({ runId: res.res.run.id, operation: 'createOutline', items: res.res.items, engine: res.res.engine, sourceContext: sc }); setAiPanelOpen(true) }
   }
   const genDraft = async () => {
     const res = await run(() => api.aiDraft(article.id))
-    if (res.ok && res.res.run) { setProposal({ runId: res.res.run.id, operation: 'generateDraft', items: [{ content: res.res.content }], engine: res.res.engine }); setAiPanelOpen(true) }
+    if (res.ok && res.res.run) { const sc = (res.res.run && res.res.run.context && res.res.run.context.sourceContext) || []; setProposal({ runId: res.res.run.id, operation: 'generateDraft', items: [{ content: res.res.content }], engine: res.res.engine, sourceContext: sc }); setAiPanelOpen(true) }
   }
 
   const startRewrite = (instruction) => {
@@ -224,6 +270,7 @@ function Editor({ article }) {
   }
 
   const doExport = async (fmt) => {
+    if (!confirm('导出前请检查：正文中是否包含个人感悟、日记等私人内容？确认后继续导出。')) return
     const r = await api.exportArticle(article.id)
     const blob = new Blob([fmt === 'md' ? r.markdown : r.html], { type: 'text/' + (fmt === 'md' ? 'markdown' : 'html') })
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${title || '稿件'}.${fmt === 'md' ? 'md' : 'html'}`; a.click()
@@ -237,12 +284,17 @@ function Editor({ article }) {
       React.createElement(Input, { value: title, onChange: (e) => onTitle(e.target.value), style: { border: 'none', fontWeight: 600, fontSize: 17, flex: 1, boxShadow: 'none' } }),
       React.createElement('div', { className: 'pwb-row', style: { gap: 4 } },
         React.createElement('span', { style: { fontSize: 12, color: 'var(--pwb-muted)' } }, saved ? '已保存' : '保存中…'),
+        article.topicId ? React.createElement(Button, { size: 'sm', variant: traceOpen ? 'primary' : 'ghost', icon: 'link', onClick: () => setTraceOpen((v) => !v), 'data-pwb': 'article-trace-toggle' }, '来源追溯') : null,
         React.createElement(Button, { size: 'sm', variant: 'ghost', icon: 'spark', onClick: genOutline }, '大纲'),
         React.createElement(Button, { size: 'sm', variant: 'ghost', icon: 'spark', onClick: genDraft }, '初稿'),
         React.createElement(Button, { size: 'sm', variant: 'ghost', icon: 'clock', onClick: () => setVersionOpen(true) }, '版本'),
         React.createElement(Button, { size: 'sm', variant: 'ghost', icon: 'download', onClick: () => doExport('md') }, '导出'),
       ),
     ),
+    traceOpen && article.topicId ? React.createElement('div', { className: 'pwb-q-tracewrap', 'data-pwb': 'article-source-trace', style: { padding: '8px 10px', borderBottom: '1px solid var(--pwb-border)' } },
+      React.createElement(SourceTrace, { sourceContext }),
+      sourceContext.length ? null : React.createElement('div', { className: 'pwb-q-tiny' }, '这个选题还没有关联来源灵感。'),
+    ) : null,
     React.createElement('div', { className: 'pwb-editor', style: { flex: 1, minHeight: 0 } },
       outline.length ? React.createElement('div', { className: 'pwb-editor-outline' },
         React.createElement('div', { className: 'pwb-h3' }, '大纲'),
@@ -252,6 +304,7 @@ function Editor({ article }) {
     ),
     React.createElement('div', { className: 'pwb-row', style: { gap: 8, borderTop: '1px solid var(--pwb-border)', paddingTop: 8 } },
       React.createElement('span', { style: { fontSize: 12, color: 'var(--pwb-muted)' } }, `${words} 字 · 约 ${Math.max(1, Math.round(words / 400))} 分钟阅读`),
+      React.createElement('span', { style: { fontSize: 12, color: 'var(--pwb-muted)' } }, '导出/发布前请检查正文中的私人内容'),
       React.createElement('div', { style: { flex: 1 } }),
       ['润色', '扩写', '精简', '重写', '举例'].map((op) => React.createElement(Button, { key: op, size: 'sm', variant: 'ghost', onClick: () => startRewrite(op) }, op)),
     ),

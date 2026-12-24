@@ -1,6 +1,16 @@
 // 个人工作台 · 客户端 API（同源 fetch）
 const BASE = '/personal-workbench/api'
 
+function qs(query = {}) {
+  const p = new URLSearchParams()
+  for (const [k, v] of Object.entries(query || {})) {
+    if (v === undefined || v === null || v === '') continue
+    p.set(k, String(v))
+  }
+  const s = p.toString()
+  return s ? `?${s}` : ''
+}
+
 async function req(method, path, body) {
   const opts = { method, headers: { 'content-type': 'application/json' } }
   if (body !== undefined) opts.body = JSON.stringify(body)
@@ -102,4 +112,37 @@ export const api = {
   aiUndo: (runId) => req('POST', '/ai/undo', { runId }),
   aiReview: (from, to) => req('POST', '/ai/review', { from, to }),
   aiChat: (message, context) => req('POST', '/ai/chat', { message, context }),
+
+  // 每日一言 / 个人感悟 / 灵感池联动（第三轮）
+  quotesToday: (date) => req('GET', '/quotes/today' + qs({ date })),
+  quotesNext: (body) => req('POST', '/quotes/next', body || {}),
+  quotesLibrary: (query) => req('GET', '/quotes/library' + qs(query)),
+  quotesHistory: (query) => req('GET', '/quotes/history' + qs(query)),
+  quoteDetail: (id) => req('GET', `/quotes/${encodeURIComponent(id)}/detail`),
+  quoteFavorite: (id, favorite) => req('POST', `/quotes/${encodeURIComponent(id)}/favorite`, favorite === undefined ? {} : { favorite }),
+  quoteCreate: (body) => req('POST', '/quotes/custom', body),
+  quoteUpdate: (id, body) => req('PUT', `/quotes/custom/${encodeURIComponent(id)}`, body),
+  quoteDelete: (id) => req('DELETE', `/quotes/custom/${encodeURIComponent(id)}`),
+  quotesExport: () => req('GET', '/quotes/export'),
+  quotesImportPreview: (payload) => req('POST', '/quotes/import/preview', { payload }),
+  quotesImportConfirm: (payload) => req('POST', '/quotes/import/confirm', { payload }),
+
+  reflections: (query) => req('GET', '/reflections' + qs(query)),
+  reflectionCreate: (body) => req('POST', '/reflections', body),
+  reflectionUpdate: (id, body) => req('PUT', `/reflections/${encodeURIComponent(id)}`, body),
+  reflectionDelete: (id) => req('DELETE', `/reflections/${encodeURIComponent(id)}`),
+  reflectionDrafts: (quoteId) => req('GET', '/reflection-drafts' + qs({ quoteId })),
+  reflectionDraftSave: (body) => req('POST', '/reflection-drafts', body),
+  reflectionDraftDelete: (id) => req('DELETE', `/reflection-drafts/${encodeURIComponent(id)}`),
+
+  inspirationFromQuotePreview: (body) => req('POST', '/inspirations/from-quote/preview', body || {}),
+  inspirationFromQuote: (body) => req('POST', '/inspirations/from-quote', body || {}),
+  inspirationOrigin: (id) => req('GET', `/inspirations/${encodeURIComponent(id)}/origin`),
+  inspirationOriginApply: (id, reflectionIds) => req('POST', `/inspirations/${encodeURIComponent(id)}/origin/apply`, { reflectionIds: reflectionIds || [] }),
+
+  aiLetterStatus: (date) => req('GET', '/ai/letter' + qs({ date })),
+  aiLetterGenerate: (body) => req('POST', '/ai/letter', body || {}),
+  aiLetterRevoke: (body) => req('POST', '/ai/letter/revoke', body || {}),
+  aiLetterRestore: (body) => req('POST', '/ai/letter/restore', body || {}),
+  aiInterpret: (body) => req('POST', '/ai/interpret', body || {}),
 }

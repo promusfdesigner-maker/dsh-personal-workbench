@@ -18,21 +18,31 @@ export function parseDateKey(s) {
 
 export function dateKeyOf(y, m, d) { return `${y}-${pad2(m)}-${pad2(d)}` }
 
-export function todayKey(tz = 'Asia/Shanghai', now = new Date()) {
+/** 解析“跟随系统”的时区：设置值优先；空值/无效值回退到运行时系统时区，再回退 Asia/Shanghai。 */
+export function resolveTimeZone(tz) {
+  const candidates = [typeof tz === 'string' && tz.trim() ? tz.trim() : null, Intl.DateTimeFormat().resolvedOptions().timeZone, 'Asia/Shanghai']
+  for (const c of candidates) {
+    if (!c) continue
+    try { new Intl.DateTimeFormat('en-CA', { timeZone: c }).format(new Date(0)); return c } catch { /* try next */ }
+  }
+  return 'UTC'
+}
+
+/** 任意时刻 → 指定时区（缺省跟随系统）的墙上日期 YYYY-MM-DD。 */
+export function todayKey(tz, now = new Date()) {
   return dateKeyOf(...ymdOf(now, tz))
 }
 
-export function ymdOf(date, tz = 'Asia/Shanghai') {
-  const fmt = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' })
+export function ymdOf(date, tz) {
+  const fmt = new Intl.DateTimeFormat('en-CA', { timeZone: resolveTimeZone(tz), year: 'numeric', month: '2-digit', day: '2-digit' })
   const parts = fmt.formatToParts(date)
   const get = (t) => parts.find((p) => p.type === t)?.value
   return [+get('year'), +get('month'), +get('day')]
 }
 
-export function nowHm(tz = 'Asia/Shanghai', now = new Date()) {
-  const fmt = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false })
-  const s = fmt.format(now) // e.g. "15:03"
-  return s
+export function nowHm(tz, now = new Date()) {
+  const fmt = new Intl.DateTimeFormat('en-GB', { timeZone: resolveTimeZone(tz), hour: '2-digit', minute: '2-digit', hour12: false })
+  return fmt.format(now) // e.g. "15:03"
 }
 
 export function weekdayOf(key) {

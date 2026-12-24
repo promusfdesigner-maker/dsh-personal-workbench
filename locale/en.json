@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Personal workbench",
-    "description": "A one-stop workbench to plan today, capture ideas, drive goals, and take ideas to finished drafts. Includes Today, Inbox, schedule & tasks, goals, a creation center, and the DSH assistant; phase two adds work logs, insights, a content calendar and quick commands; phase three adds a personal library, project lab, decision records and an idea incubator. Data stays local-first with backup and restore.",
+    "description": "A one-stop workbench to plan today, capture ideas, drive goals, and take ideas to finished drafts. Includes Today, Inbox, schedule & tasks, goals, a creation center, and the DSH assistant; phase two adds work logs, insights, a content calendar and quick commands; phase three adds a personal library, project lab, decision records and an idea incubator; v1.1 adds daily quotes, personal reflections linked to the inspiration pool, optional AI daily letters, and timezone settings. Data stays local-first with backup and restore.",
     "detail": "docs/DETAIL.md"
   },
   "entry": {

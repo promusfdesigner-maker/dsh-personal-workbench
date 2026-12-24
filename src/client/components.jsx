@@ -43,6 +43,11 @@ const PATHS = {
   undo: 'M9 14L4 9l5-5 M4 9h10a6 6 0 010 12H8',
   arrowRight: 'M5 12h14 M13 6l6 6-6 6',
   refresh: 'M20 11a8 8 0 10-2.3 6.4 M20 4v7h-7',
+  copy: 'M9 9h11v12H9z M5 15H4V3h11v2',
+  heart: 'M12 20.5S4 15.5 4 9.8A4.4 4.4 0 0112 7a4.4 4.4 0 018 2.8c0 5.7-8 10.7-8 10.7z',
+  link: 'M10 13a5 5 0 007.1 0l2-2a5 5 0 00-7.1-7.1l-1 1 M14 11a5 5 0 00-7.1 0l-2 2a5 5 0 007.1 7.1l1-1',
+  quote: 'M7 7h4v4c0 3-1.5 5-4 6 M15 7h4v4c0 3-1.5 5-4 6',
+  more: 'M5 12h.01 M12 12h.01 M19 12h.01',
 }
 
 export function Icon({ name, size = 16, className }) {

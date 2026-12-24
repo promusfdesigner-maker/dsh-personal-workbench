@@ -1,0 +1,52 @@
+{
+  "generatedAt": "2026-12-24",
+  "count": 388,
+  "uniqueTexts": 388,
+  "hanLength": {
+    "min": 10,
+    "max": 49
+  },
+  "topics": {
+    "eastern": 222,
+    "efficiency": 44,
+    "psychology": 87,
+    "growth": 140,
+    "history": 71,
+    "healing": 54,
+    "wisdom": 137,
+    "business": 29,
+    "philosophy": 87,
+    "literature": 60
+  },
+  "bySource": {
+    "lunyu": 92,
+    "mengzi": 32,
+    "daodejing": 46,
+    "daxue": 12,
+    "zhongyong": 17,
+    "caigentan": 66,
+    "ymy": 21,
+    "sunzi": 20,
+    "shijing": 23,
+    "tang": 16,
+    "qianjia": 5,
+    "songci": 10,
+    "chuci": 6,
+    "guwen_sel": 8,
+    "xunzi": 14
+  },
+  "verificationCounts": {
+    "text-exact": 374,
+    "manual-check": 14
+  },
+  "authorCount": 33,
+  "verification": "text-exact",
+  "method": "从 .scratch/sources 中已抓取的 Wikisource 公版电子文本清洗后，按篇/段/句精确抽取，程序校验正文为源文本连续子串、10–50 汉字、正文去重；未改写；荀子《劝学》14 条据通行本录入并对照 Wikisource 繁体原文（转简体）。未逐条核对纸本。",
+  "source": "Wikisource 公版古籍（论语、孟子、道德经、大学、中庸、菜根谭、幽梦影、孙子兵法、诗经、唐诗三百首、千家诗、宋词三百首、楚辞、古文观止、荀子）",
+  "limitations": [
+    "正文用字与标点依所抓取的 Wikisource 版本，个别异体字/通假字与通行纸本可能不同",
+    "主题标签为编辑性归类（一条可属 1–3 类），不是作者原意断言",
+    "未做逐条纸本校勘；verification=text-exact 表示与本地公版转录逐字一致，manual-check 表示人工对照通行本与 Wikisource 繁体原文录入",
+    "“文学经典/历史名言/创业与商业/心理学”等标签是基于内容的编辑性归类；部分历史、商业类条目为哲理/兵法类，不声称是史料或现代商业案例"
+  ]
+}

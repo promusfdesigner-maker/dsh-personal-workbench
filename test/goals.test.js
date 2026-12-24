@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { Store } from '../src/host/store.js'
 import * as goals from '../src/host/goals.js'
 import * as tasks from '../src/host/tasks.js'
+import { todayKey } from '../src/host/time.js'
 
 function makeDb() {
   return { tasks: [], events: [], goals: [], inspirations: [], topics: [], materials: [], articles: [], captures: [], aiRuns: [], logs: [], focusSessions: [], platformPosts: [], commands: [], labs: [], decisions: [], incubations: [], libraryItems: [], styles: [], automations: [], automationRuns: [], recycle: [], backups: [], settings: { timezone: 'Asia/Shanghai', weekStart: 1 } }
@@ -71,10 +72,10 @@ test('数值型超额保留真实值', () => {
 test('习惯型：当前周期打卡计数', () => {
   const db = makeDb()
   const g = goals.createGoal(db, { title: '跑步', progressType: 'habit', habit: { targetPerPeriod: 3, period: 'day' } })
-  goals.checkinHabit(db, g.id, { date: '2026-12-23' })
-  goals.checkinHabit(db, g.id, { date: '2026-12-23' })
+  goals.checkinHabit(db, g.id, { date: todayKey(db.settings.timezone) })
+  goals.checkinHabit(db, g.id, { date: todayKey(db.settings.timezone) })
   assert.equal(goals.computeProgress(db, g).percent, 66.7) // 2/3
-  goals.checkinHabit(db, g.id, { date: '2026-12-23' })
+  goals.checkinHabit(db, g.id, { date: todayKey(db.settings.timezone) })
   assert.equal(goals.computeProgress(db, g).percent, 100)
 })
 
