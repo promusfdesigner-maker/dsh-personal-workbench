@@ -363,7 +363,7 @@ function updateSettings(db, body) {
   const bad = (msg) => Object.assign(new Error(msg), { status: 400, code: 'INVALID_SETTINGS' })
   for (const k of Object.keys(body)) if (!allowed.includes(k)) throw bad(`不支持的设置项：${k}`)
   if ('theme' in body) { if (!['system', 'light', 'dark'].includes(body.theme)) throw bad('主题设置无效'); next.theme = body.theme }
-  if ('weekStart' in body) { if (![0, 1].includes(body.weekStart)) throw bad('周起始日无效'); next.weekStart = body.weekStart }
+  if ('weekStart' in body) { if (body.weekStart !== 1) throw bad('每周起始日固定为周一（月历与周视图均从周一开始）'); next.weekStart = 1 }
   if ('quickCaptureKey' in body) next.quickCaptureKey = String(body.quickCaptureKey || '').slice(0, 40)
   if ('remindersEnabled' in body) next.remindersEnabled = body.remindersEnabled === true
   if ('aiContext' in body && body.aiContext && typeof body.aiContext === 'object') next.aiContext = { ...next.aiContext, ...body.aiContext }

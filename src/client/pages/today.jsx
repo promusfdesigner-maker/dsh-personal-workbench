@@ -169,10 +169,10 @@ function ModuleHead({ icon, title, children }) {
   )
 }
 
-function EmptyRow({ text, children }) {
+// 空状态只保留简短提示；每个模块的同一操作只在标题栏右侧保留一个入口（不在空状态重复渲染按钮）。
+function EmptyRow({ text }) {
   return React.createElement('div', { className: 'pwb-module-empty' },
     React.createElement('span', null, text),
-    children ? React.createElement('span', { className: 'pwb-actions', style: { gap: 6 } }, children) : null,
   )
 }
 
@@ -182,8 +182,7 @@ function Today3Module({ today, onPick, onOpenTask, onComplete, onRemove }) {
       React.createElement(Button, { size: 'sm', variant: 'ghost', onClick: onPick }, today.focus.length ? '更换' : '选择'),
     ),
     today.focus.length === 0
-      ? React.createElement(EmptyRow, { text: '从待办中选出最多三件重点任务。' },
-          React.createElement(Button, { size: 'sm', icon: 'plus', onClick: onPick }, '选择三件事'))
+      ? React.createElement(EmptyRow, { text: '从待办中选出最多三件重点任务。' })
       : today.focus.map((t, i) => React.createElement('div', { key: t.id, className: 'pwb-focus-row' },
           React.createElement('span', { className: 'pwb-focus-index' }, i + 1),
           React.createElement(Checkbox, { checked: false, onChange: () => onComplete(t) }),
@@ -200,8 +199,7 @@ function TodayTasksModule({ today, onNew, onOpen, onToggle, onAll }) {
       React.createElement(Button, { size: 'sm', icon: 'plus', onClick: onNew }, '新增待办'),
     ),
     today.todaysTasks.length === 0
-      ? React.createElement(EmptyRow, { text: '今天没有到期的待办。' },
-          React.createElement(Button, { size: 'sm', icon: 'plus', onClick: onNew }, '新增待办'))
+      ? React.createElement(EmptyRow, { text: '今天没有到期的待办。' })
       : today.todaysTasks.map((t) => React.createElement('div', { key: t.id, className: 'pwb-focus-row' },
           React.createElement(Checkbox, { checked: t.status === 'done', onChange: () => onToggle(t) }),
           React.createElement('button', { type: 'button', className: 'pwb-item-title-btn', style: { flex: 1, textDecoration: t.status === 'done' ? 'line-through' : 'none', color: t.status === 'done' ? 'var(--pwb-muted)' : undefined }, onClick: () => onOpen(t) }, t.title),
@@ -216,8 +214,7 @@ function TimelineModule({ today, onNew, onOpen }) {
       React.createElement(Button, { size: 'sm', icon: 'plus', onClick: onNew }, '新增日程'),
     ),
     today.events.length === 0
-      ? React.createElement(EmptyRow, { text: '今天没有安排。' },
-          React.createElement(Button, { size: 'sm', icon: 'plus', onClick: onNew }, '新增日程'))
+      ? React.createElement(EmptyRow, { text: '今天没有安排。' })
       : React.createElement('div', { className: 'pwb-timeline' },
           today.events.slice(0, 12).map((e) => React.createElement('button', { key: e.instanceId, type: 'button', className: 'pwb-tl', onClick: () => onOpen(e) },
             React.createElement('span', { className: 'pwb-tl-time' }, e.allDay ? '全天' : e.startTime),
@@ -257,13 +254,11 @@ function ContinueModule({ today, allArticles, onNew, onPick, onOpen }) {
   const recent = today.recentArticles
   return React.createElement('section', { className: 'pwb-module', 'data-module': 'continue' },
     React.createElement(ModuleHead, { icon: 'pen', title: '继续上次工作' },
-      React.createElement(Button, { size: 'sm', icon: 'plus', onClick: onNew }, '新建稿件'),
       React.createElement(Button, { size: 'sm', variant: 'ghost', onClick: onPick }, '打开已有稿件'),
+      React.createElement(Button, { size: 'sm', icon: 'plus', onClick: onNew }, '新建稿件'),
     ),
     recent.length === 0
-      ? React.createElement(EmptyRow, { text: allArticles.length ? '还没有最近编辑的稿件。' : '还没有稿件，新建一篇开始写作。' },
-          React.createElement(Button, { size: 'sm', icon: 'plus', onClick: onNew }, '新建稿件'),
-          allArticles.length ? React.createElement(Button, { size: 'sm', variant: 'ghost', onClick: onPick }, '打开已有稿件') : null)
+      ? React.createElement(EmptyRow, { text: allArticles.length ? '还没有最近编辑的稿件。' : '还没有稿件，新建一篇开始写作。' })
       : recent.map((a) => React.createElement('button', { key: a.id, type: 'button', className: 'pwb-item clickable', style: { alignItems: 'center', width: '100%', textAlign: 'left' }, onClick: () => onOpen(a) },
           React.createElement('span', { className: 'pwb-item-main' },
             React.createElement('span', { className: 'title', style: { display: 'block' } }, a.title || '未命名'),
@@ -282,8 +277,7 @@ function GoalsModule({ today, onNew, onOpen, onAll }) {
       React.createElement(Button, { size: 'sm', icon: 'plus', onClick: onNew }, '新建目标'),
     ),
     goals.length === 0
-      ? React.createElement(EmptyRow, { text: '还没有目标。' },
-          React.createElement(Button, { size: 'sm', icon: 'plus', onClick: onNew }, '新建目标'))
+      ? React.createElement(EmptyRow, { text: '还没有目标。' })
       : goals.slice(0, 6).map((g) => React.createElement('button', { key: g.id, type: 'button', className: 'pwb-goal-mini', onClick: () => onOpen(g) },
           React.createElement('div', { className: 'pwb-row', style: { justifyContent: 'space-between', gap: 8 } },
             React.createElement('span', { className: 'pwb-goal-mini-title' }, g.title),

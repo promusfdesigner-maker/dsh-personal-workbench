@@ -257,6 +257,9 @@ export function migrate(db) {
       db.settings.timezoneAuto = true
     }
   }
+  // 月历与周视图固定从周一开始（2026-12 月历：周二 12-01 位于第一行第二列）。
+  // 旧版本若存过 weekStart=0（周日），统一归为 1，确保设置值与显示一致。
+  db.settings.weekStart = 1
   if (!db.schemaVersion || db.schemaVersion < SCHEMA_VERSION) db.schemaVersion = SCHEMA_VERSION
   return db
 }

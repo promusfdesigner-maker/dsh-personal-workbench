@@ -56,7 +56,7 @@ export function SettingsPage({ navigate }) {
       React.createElement('div', { className: 'pwb-h2' }, '外观与偏好'),
       React.createElement('div', { className: 'pwb-grid cols-2' },
         React.createElement(SettingRow, { label: '主题' }, React.createElement(Select, { value: s.theme || 'system', onChange: (e) => set({ theme: e.target.value }), options: [['system', '跟随系统'], ['light', '浅色'], ['dark', '深色']].map(([v, l]) => ({ value: v, label: l })) })),
-        React.createElement(SettingRow, { label: '每周起始日' }, React.createElement(Select, { value: String(s.weekStart ?? 1), onChange: (e) => set({ weekStart: +e.target.value }), options: [['1', '周一'], ['0', '周日']].map(([v, l]) => ({ value: v, label: l })) })),
+        React.createElement(SettingRow, { label: '每周起始日' }, React.createElement('span', { 'data-pwb': 'week-start-fixed', style: { fontSize: 13, color: 'var(--pwb-muted)' } }, '周一（月历与周视图固定从周一开始）')),
         React.createElement(SettingRow, { label: '应用内提醒' }, React.createElement(Toggle, { checked: s.remindersEnabled !== false, onChange: (v) => set({ remindersEnabled: v }) })),
       ),
       React.createElement('div', { className: 'pwb-h3', style: { marginTop: 12 } }, '快捷记录快捷键：Cmd/Ctrl + K（全局，工作台内可用）'),

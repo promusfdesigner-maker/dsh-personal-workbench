@@ -431,6 +431,11 @@ test('HTTP：严格设置校验 + 每日一言设置生效 + AI 寄语授权撤�
   assert.equal(r.status, 400); assert.equal(s.read().settings.theme !== 'neon', true)
   r = await call(handler, 'PUT', '/personal-workbench/api/settings', { timezoneAuto: false, timezone: 'Not/AZone' }, ctx)
   assert.equal(r.status, 400); assert.equal(s.read().settings.timezone, TZ)
+  // 每周起始日固定周一：旧值 0 不能把月历改为周日起始
+  r = await call(handler, 'PUT', '/personal-workbench/api/settings', { weekStart: 0 }, ctx)
+  assert.equal(r.status, 400); assert.equal(s.read().settings.weekStart, 1)
+  r = await call(handler, 'PUT', '/personal-workbench/api/settings', { weekStart: 1 }, ctx)
+  assert.equal(r.status, 200); assert.equal(r.body.settings.weekStart, 1)
   r = await call(handler, 'PUT', '/personal-workbench/api/settings', { dailyQuote: { enabled: false } }, ctx)
   assert.equal(r.status, 200); assert.equal(r.body.settings.dailyQuote.enabled, false); assert.equal(r.body.daily.enabled, false)
   r = await call(handler, 'PUT', '/personal-workbench/api/settings', { dailyQuote: { enabled: true, topics: ['nope'] } }, ctx)

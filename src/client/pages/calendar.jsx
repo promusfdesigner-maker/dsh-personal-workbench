@@ -3,7 +3,7 @@ import { useWorkbench } from '../store.jsx'
 import { Icon, Button, Checkbox, Tag, Modal, Input, Textarea, Select, Empty, Field } from '../components.jsx'
 import { api } from '../api.js'
 import { TaskModal, EventModal } from '../editors.jsx'
-import { fmtKey, parseKey, addDays, todayKey, weekStart, monthStart, monthEnd, weekdayLabel, anchorLabel, formatCn } from '../dates.js'
+import { addDays, todayKey, weekStart, monthStart, monthEnd, weekdayLabel, anchorLabel, formatCn, monthGrid, MONTH_WEEKDAYS, shiftMonthKey } from '../dates.js'
 
 export function CalendarPage({ navigate }) {
   const { state, run, refresh } = useWorkbench()
@@ -16,14 +16,57 @@ export function CalendarPage({ navigate }) {
   const [dayDetail, setDayDetail] = React.useState(null)
   const [lastDeleted, setLastDeleted] = React.useState(null)
 
+  // 请求序号守卫：快速连续翻月/切周时只接受最后一次请求的结果，旧响应不能覆盖当前范围。
+  const rangeSeq = React.useRef(0)
+  const rangeKeyRef = React.useRef('')
+  const anchorRef = React.useRef(anchor)
+  const selectedRef = React.useRef(selectedDate)
+  React.useEffect(() => { anchorRef.current = anchor }, [anchor])
+  React.useEffect(() => { selectedRef.current = selectedDate }, [selectedDate])
+
   const loadRange = React.useCallback(async () => {
+    const seq = ++rangeSeq.current
     if (view === 'list') return
     const from = view === 'day' ? anchor : view === 'week' ? weekStart(anchor) : monthStart(anchor)
     const to = view === 'day' ? anchor : view === 'week' ? addDays(from, 6) : monthEnd(anchor)
-    try { const r = await api.eventsRange(from, to); setRangeEvents(r.items || []) } catch { setRangeEvents([]) }
+    const key = `${view}:${from}:${to}`
+    if (rangeKeyRef.current !== key) { rangeKeyRef.current = key; setRangeEvents([]) }
+    try {
+      const r = await api.eventsRange(from, to)
+      if (seq !== rangeSeq.current) return
+      setRangeEvents(r.items || [])
+    } catch {
+      if (seq === rangeSeq.current) setRangeEvents([])
+    }
   }, [view, anchor])
 
   React.useEffect(() => { loadRange() }, [loadRange, state])
+
+  // 月视图：按“当前显示的年月”翻一个自然月，日期钳制到目标月最后一天（31 → 2 月 28/29，不会跳到 3 月）。
+  // 使用 refs 同步推进，连续快速点击也不会基于旧 anchor 计算；日/周视图保留 ±1 天 / ±7 天。
+  const moveRange = (direction) => {
+    if (view === 'month') {
+      const next = shiftMonthKey(anchorRef.current, selectedRef.current, direction)
+      anchorRef.current = next
+      selectedRef.current = next
+      setAnchor(next)
+      setSelectedDate(next)
+      return
+    }
+    const step = view === 'week' ? 7 * direction : direction
+    const next = addDays(anchorRef.current, step)
+    anchorRef.current = next
+    selectedRef.current = next
+    setAnchor(next)
+    setSelectedDate(next)
+  }
+  const goToday = () => {
+    const t = todayKey()
+    anchorRef.current = t
+    selectedRef.current = t
+    setAnchor(t)
+    setSelectedDate(t)
+  }
 
   const tasks = (state?.tasks || []).filter((t) => !t.archivedAt)
 
@@ -38,7 +81,7 @@ export function CalendarPage({ navigate }) {
     return map
   }, [rangeEvents, tasks])
 
-  const openDay = (d) => { setSelectedDate(d); setDayDetail(d) }
+  const openDay = (d) => { selectedRef.current = d; setSelectedDate(d); setDayDetail(d) }
 
   const openEvent = (e) => {
     setDayDetail(null)
@@ -88,11 +131,11 @@ export function CalendarPage({ navigate }) {
     ) : null,
 
     view !== 'list' && React.createElement('div', { className: 'pwb-toolbar' },
-      React.createElement('div', { className: 'pwb-toolbar-group' },
-        React.createElement(Button, { size: 'sm', variant: 'ghost', icon: 'back', 'aria-label': '上一页', onClick: () => { const d = addDays(anchor, view === 'month' ? -1 : view === 'week' ? -7 : -1); setAnchor(d); setSelectedDate(d) } }),
-        React.createElement('span', { style: { fontWeight: 600, minWidth: 150, textAlign: 'center' } }, anchorLabel(anchor, view)),
-        React.createElement(Button, { size: 'sm', variant: 'ghost', icon: 'chevron', 'aria-label': '下一页', onClick: () => { const d = addDays(anchor, view === 'month' ? 1 : view === 'week' ? 7 : 1); setAnchor(d); setSelectedDate(d) } }),
-        React.createElement(Button, { size: 'sm', variant: 'ghost', onClick: () => { setAnchor(todayKey()); setSelectedDate(todayKey()) } }, '今天'),
+      React.createElement('div', { className: 'pwb-toolbar-group', role: 'group', 'aria-label': '浏览日期' },
+        React.createElement(Button, { size: 'sm', variant: 'ghost', icon: 'back', 'aria-label': view === 'month' ? '上个月' : view === 'week' ? '上一周' : '前一天', title: view === 'month' ? '上个月' : view === 'week' ? '上一周' : '前一天', 'data-pwb': 'calendar-prev', onClick: () => moveRange(-1) }),
+        React.createElement('span', { style: { fontWeight: 600, minWidth: 150, textAlign: 'center' }, 'aria-live': 'polite', 'data-pwb': 'calendar-title' }, anchorLabel(anchor, view)),
+        React.createElement(Button, { size: 'sm', variant: 'ghost', icon: 'arrowRight', 'aria-label': view === 'month' ? '下个月' : view === 'week' ? '下一周' : '后一天', title: view === 'month' ? '下个月' : view === 'week' ? '下一周' : '后一天', 'data-pwb': 'calendar-next', onClick: () => moveRange(1) }),
+        React.createElement(Button, { size: 'sm', variant: 'ghost', onClick: goToday, title: '回到当前年月并定位今天', 'data-pwb': 'calendar-today' }, '今天'),
       ),
     ),
 
@@ -179,28 +222,31 @@ function ListView({ tasks, events, onEditTask, onEditEvent, onNewEvent, onNewTas
 // ---------------------------------------------------------------------------
 
 function MonthView({ anchor, byDate, selectedDate, today, onOpenDay, onOpenEvent, onOpenTask }) {
-  const start = monthStart(anchor)
-  const firstDow = parseKey(start).getDay()
-  const daysInMonth = new Date(parseKey(start).getFullYear(), parseKey(start).getMonth() + 1, 0).getDate()
-  const cells = []
-  for (let i = 0; i < firstDow; i++) cells.push(null)
-  for (let d = 1; d <= daysInMonth; d++) cells.push(addDays(start, d - 1))
-  while (cells.length % 7 !== 0) cells.push(null)
+  const cells = monthGrid(anchor)
+  const [expanded, setExpanded] = React.useState(() => new Set())
+  React.useEffect(() => { setExpanded(new Set()) }, [anchor])
+  const toggleExpand = (e, d) => {
+    e.stopPropagation()
+    setExpanded((prev) => { const next = new Set(prev); if (next.has(d)) next.delete(d); else next.add(d); return next })
+  }
   return React.createElement('div', { className: 'pwb-month', role: 'grid', 'aria-label': anchorLabel(anchor, 'month') },
-    ['日', '一', '二', '三', '四', '五', '六'].map((w) => React.createElement('div', { key: w, className: 'pwb-month-wd', role: 'columnheader' }, w)),
+    // 月历固定周一为一周的第一列：一、二、三、四、五、六、日
+    MONTH_WEEKDAYS.map((w) => React.createElement('div', { key: w, className: 'pwb-month-wd', role: 'columnheader' }, w)),
     cells.map((d, i) => {
       if (!d) return React.createElement('div', { key: 'x' + i, 'aria-hidden': 'true' })
       const day = byDate.get(d) || { events: [], tasks: [] }
       const items = [
-        ...day.events.map((e) => ({ kind: 'event', id: e.instanceId || e.id, title: e.title || '未命名日程', time: e.allDay ? '全天' : (e.startTime || ''), ref: e })),
-        ...day.tasks.map((t) => ({ kind: 'task', id: t.id, title: t.title || '未命名待办', time: t.status === 'done' ? '已完成' : '', ref: t })),
+        ...day.events.map((e) => ({ kind: 'event', id: e.instanceId || e.id, title: e.title || '未命名日程', time: e.allDay ? '全天' : (e.startTime || ''), done: false, ref: e })),
+        ...day.tasks.map((t) => ({ kind: 'task', id: t.id, title: t.title || '未命名待办', time: t.status === 'done' ? '已完成' : '', done: t.status === 'done', ref: t })),
       ]
-      const shown = items.slice(0, 2)
+      const isOpen = expanded.has(d)
+      const shown = isOpen ? items : items.slice(0, 2)
       const rest = items.length - shown.length
       return React.createElement('div', {
         key: d, className: 'pwb-day-cell', role: 'button', tabIndex: 0,
         'data-today': d === today ? '1' : '0',
         'data-selected': d === selectedDate ? '1' : '0',
+        'data-empty': items.length === 0 ? '1' : '0',
         'aria-label': `${formatCn(d)} ${weekdayLabel(d)}，${items.length} 项记录`,
         onClick: () => onOpenDay(d),
         onKeyDown: (e) => { if (e.target !== e.currentTarget) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpenDay(d) } },
@@ -209,15 +255,34 @@ function MonthView({ anchor, byDate, selectedDate, today, onOpenDay, onOpenEvent
           React.createElement('span', { className: 'pwb-day-num' }, +d.slice(8)),
           d === today ? React.createElement('span', { className: 'pwb-day-today-tag' }, '今天') : null,
         ),
-        shown.map((it) => React.createElement('button', {
-          key: it.kind + ':' + it.id, type: 'button', className: 'pwb-day-line', 'data-kind': it.kind,
-          title: `${it.time ? it.time + ' ' : ''}${it.title}`,
-          onClick: (e) => { e.stopPropagation(); if (it.kind === 'event') onOpenEvent(it.ref); else onOpenTask(it.ref) },
-        }, React.createElement('span', { className: 'pwb-day-line-text' }, `${it.time ? it.time + ' ' : ''}${it.title}`))),
-        rest > 0 ? React.createElement('div', { className: 'pwb-day-more' }, `还有 ${rest} 项`) : null,
-        items.length === 0 ? React.createElement('div', { className: 'pwb-day-empty' }, '点击查看 / 新增') : null,
+        shown.map((it) => React.createElement(DayLine, { key: it.kind + ':' + it.id, it, onOpen: () => it.kind === 'event' ? onOpenEvent(it.ref) : onOpenTask(it.ref) })),
+        rest > 0 ? React.createElement('button', {
+          type: 'button', className: 'pwb-day-more', 'data-pwb': 'day-more', 'aria-label': `${d} 还有 ${rest} 项，展开查看`, title: `展开其余 ${rest} 项`,
+          onClick: (e) => toggleExpand(e, d),
+        }, `还有 ${rest} 项`) : null,
+        isOpen && items.length > 2 ? React.createElement('button', {
+          type: 'button', className: 'pwb-day-more', 'data-pwb': 'day-collapse', 'aria-label': `${d} 收起更多事项`, title: '收起',
+          onClick: (e) => toggleExpand(e, d),
+        }, '收起') : null,
+        items.length === 0 ? React.createElement('div', { className: 'pwb-day-empty', 'data-pwb': 'day-empty-hint', 'aria-hidden': 'true' }, '＋ 新增') : null,
       )
     }),
+  )
+}
+
+// 月/周视图共用的一行事项：类型标记 + 标题（单行省略）+ 时间/状态（次要）。
+// 日程是圆点、待办是方框，不依赖颜色区分；点击打开完整编辑弹窗；超长标题可看 title 提示与弹窗全文。
+function DayLine({ it, onOpen }) {
+  const title = `${it.title}${it.time ? ' · ' + it.time : ''}`
+  return React.createElement('button', {
+    type: 'button', className: 'pwb-day-line', 'data-kind': it.kind, 'data-done': it.done ? '1' : '0', title,
+    onClick: (e) => { e.stopPropagation(); onOpen() },
+  },
+    React.createElement('span', { className: 'pwb-day-line-main' },
+      React.createElement('span', { className: 'pwb-day-mark', 'aria-hidden': 'true' }),
+      React.createElement('span', { className: 'pwb-day-line-text' }, it.title),
+    ),
+    it.time ? React.createElement('span', { className: 'pwb-day-line-time' }, it.time) : null,
   )
 }
 
@@ -232,17 +297,14 @@ function WeekView({ anchor, byDate, today, selectedDate, onOpenDay, onOpenEvent,
       const day = byDate.get(d) || { events: [], tasks: [] }
       const items = [
         ...day.events.map((e) => ({ kind: 'event', id: e.instanceId || e.id, title: e.title || '未命名日程', time: e.allDay ? '全天' : (e.startTime || ''), ref: e })),
-        ...day.tasks.map((t) => ({ kind: 'task', id: t.id, title: t.title || '未命名待办', time: '', ref: t })),
+        ...day.tasks.map((t) => ({ kind: 'task', id: t.id, title: t.title || '未命名待办', time: t.status === 'done' ? '已完成' : '', done: t.status === 'done', ref: t })),
       ]
       return React.createElement('div', { key: d, className: 'pwb-card', 'data-today': d === today ? '1' : '0', style: { padding: 10, minHeight: 140, borderColor: d === today ? 'var(--pwb-primary)' : undefined } },
         React.createElement('div', { className: 'pwb-row', style: { justifyContent: 'space-between', gap: 4, marginBottom: 6 } },
           React.createElement('button', { type: 'button', className: 'pwb-item-title-btn', style: { fontSize: 13, fontWeight: 600 }, onClick: () => onOpenDay(d) }, `${d.slice(5)} ${weekdayLabel(d)}${d === today ? ' · 今天' : ''}`),
           React.createElement(Button, { size: 'sm', variant: 'ghost', icon: 'plus', 'aria-label': `${d} 新增日程`, onClick: () => onAdd(d) }),
         ),
-        items.map((it) => React.createElement('button', {
-          key: it.kind + ':' + it.id, type: 'button', className: 'pwb-day-line', 'data-kind': it.kind,
-          onClick: () => it.kind === 'event' ? onOpenEvent(it.ref) : onOpenTask(it.ref),
-        }, React.createElement('span', { className: 'pwb-day-line-text' }, `${it.time ? it.time + ' ' : ''}${it.title}`))),
+        items.map((it) => React.createElement(DayLine, { key: it.kind + ':' + it.id, it, onOpen: () => it.kind === 'event' ? onOpenEvent(it.ref) : onOpenTask(it.ref) })),
         items.length === 0 ? React.createElement('div', { className: 'pwb-day-empty' }, '暂无安排') : null,
       )
     }),

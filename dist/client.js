@@ -290,11 +290,11 @@ function Toasts({ toasts }) {
 var CSS = `
 .pwb{--pwb-bg:#FAF9F6;--pwb-surface:#FFFFFF;--pwb-primary:#638574;--pwb-primary-strong:#4F6F5F;
 --pwb-blue:#7895B2;--pwb-apricot:#D8A778;--pwb-purple:#968BA8;--pwb-text:#29332F;--pwb-muted:#69756F;
---pwb-border:#E6E1D8;--pwb-border-strong:#D8D2C6;--pwb-hover:#F1EEE7;--pwb-danger:#B3593F;
+--pwb-border:#E6E1D8;--pwb-border-strong:#D8D2C6;--pwb-hover:#F1EEE7;--pwb-danger:#B3593F;--pwb-task-ink:#4D6278;
 --pwb-radius:12px;--pwb-radius-sm:8px;--pwb-shadow:0 1px 2px rgba(41,51,47,.05),0 4px 16px rgba(41,51,47,.06);}
 .pwb[data-dark="1"]{--pwb-bg:#1B1D1C;--pwb-surface:#242726;--pwb-primary:#7FA693;--pwb-primary-strong:#96B8A8;
 --pwb-blue:#8FA8C4;--pwb-apricot:#D9B28A;--pwb-purple:#A79BB8;--pwb-text:#E8E9E4;--pwb-muted:#A8AEAA;
---pwb-border:#333836;--pwb-border-strong:#424844;--pwb-hover:#2C302E;--pwb-danger:#D07A60;
+--pwb-border:#333836;--pwb-border-strong:#424844;--pwb-hover:#2C302E;--pwb-danger:#D07A60;--pwb-task-ink:#AFC3D6;
 --pwb-shadow:0 1px 2px rgba(0,0,0,.3),0 4px 16px rgba(0,0,0,.35);}
 .pwb{position:fixed;inset:0;z-index:2147482000;background:var(--pwb-bg);color:var(--pwb-text);
 font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Segoe UI",sans-serif;
@@ -491,23 +491,36 @@ white-space:nowrap;flex-shrink:0;text-align:center;vertical-align:middle;transit
 .pwb-tl-title{font-size:14px;color:var(--pwb-text);}
 
 /* 月历 */
-.pwb-month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:8px;}
-.pwb-month-wd{text-align:center;font-size:12px;color:var(--pwb-muted);padding:2px 0;}
-.pwb-day-cell{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:2px;min-height:88px;padding:6px;border:1px solid var(--pwb-border);border-radius:10px;background:var(--pwb-surface);cursor:pointer;text-align:left;transition:background .15s,border-color .15s;min-width:0;}
+.pwb-month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:8px;align-items:stretch;}
+.pwb-month-wd{text-align:center;font-size:12px;font-weight:600;color:var(--pwb-muted);padding:2px 0;letter-spacing:.02em;}
+.pwb-day-cell{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:3px;min-height:106px;padding:7px 4px 6px;border:1px solid var(--pwb-border);border-radius:10px;background:var(--pwb-surface);cursor:pointer;text-align:left;transition:background .15s,border-color .15s;min-width:0;overflow:hidden;}
 .pwb-day-cell:hover{border-color:var(--pwb-border-strong);background:var(--pwb-hover);}
 .pwb-day-cell:focus-visible{outline:2px solid var(--pwb-primary);outline-offset:1px;}
 .pwb-day-cell[data-today="1"]{border-color:var(--pwb-primary);}
 .pwb-day-cell[data-selected="1"]{background:color-mix(in srgb,var(--pwb-primary) 10%,var(--pwb-surface));}
-.pwb-day-head{display:flex;align-items:center;gap:4px;margin-bottom:2px;}
-.pwb-day-num{font-size:13px;font-weight:600;line-height:1.4;}
-.pwb-day-today-tag{font-size:10px;color:#fff;background:var(--pwb-primary);border-radius:4px;padding:0 4px;line-height:1.5;}
-.pwb-day-line{display:flex;align-items:center;gap:3px;width:100%;min-width:0;font-size:11px;line-height:1.5;padding:1px 4px;border-radius:4px;text-align:left;color:var(--pwb-primary-strong);background:transparent;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.pwb-day-line:hover{background:color-mix(in srgb,var(--pwb-primary) 18%,transparent);}
-.pwb-day-line[data-kind="task"]{color:var(--pwb-blue);}
-.pwb-day-line:focus-visible{outline:1px solid var(--pwb-primary);}
-.pwb-day-line-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.pwb-day-more{font-size:11px;color:var(--pwb-muted);padding:0 4px;}
-.pwb-day-empty{font-size:11px;color:var(--pwb-muted);padding:0 4px;}
+.pwb-day-head{display:flex;align-items:center;gap:4px;margin-bottom:2px;min-height:20px;}
+.pwb-day-num{font-size:14px;font-weight:600;line-height:1.4;color:var(--pwb-text);}
+.pwb-day-today-tag{font-size:10px;font-weight:600;color:#fff;background:var(--pwb-primary);border-radius:4px;padding:0 4px;line-height:1.5;}
+.pwb-day-line{display:flex;align-items:center;gap:4px;width:100%;min-width:0;font-size:13px;line-height:1.45;padding:1px 2px;border-radius:5px;text-align:left;color:var(--pwb-primary-strong);background:transparent;cursor:pointer;overflow:hidden;white-space:nowrap;}
+.pwb-day-line:hover{background:color-mix(in srgb,var(--pwb-primary) 14%,transparent);}
+.pwb-day-line[data-kind="event"]{color:var(--pwb-primary-strong);font-weight:600;}
+.pwb-day-line[data-kind="task"]{color:var(--pwb-task-ink);font-weight:500;}
+.pwb-day-line[data-kind="task"][data-done="1"]{opacity:.72;}
+.pwb-day-line[data-kind="task"][data-done="1"] .pwb-day-line-text{text-decoration:line-through;}
+.pwb-day-line:focus-visible{outline:2px solid var(--pwb-primary);outline-offset:1px;}
+.pwb-day-line-main{display:flex;align-items:center;gap:4px;min-width:0;flex:1 1 auto;}
+.pwb-day-mark{flex:0 0 auto;display:inline-block;align-self:center;}
+.pwb-day-line[data-kind="event"] .pwb-day-mark{width:5px;height:5px;border-radius:50%;background:currentColor;}
+.pwb-day-line[data-kind="task"] .pwb-day-mark{width:8px;height:8px;border:1.5px solid currentColor;border-radius:2px;box-sizing:border-box;}
+.pwb-day-line-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.pwb-day-line-time{flex:0 0 auto;margin-left:0;font-size:12px;font-weight:400;line-height:1.4;color:var(--pwb-muted);}
+.pwb-day-more{font-size:12px;font-weight:400;line-height:1.5;color:var(--pwb-muted);padding:0 4px;text-align:left;width:auto;align-self:flex-start;border-radius:4px;}
+.pwb-day-more:hover{color:var(--pwb-text);text-decoration:underline;}
+.pwb-day-more:focus-visible{outline:2px solid var(--pwb-primary);outline-offset:1px;}
+.pwb-day-empty{font-size:12px;font-weight:400;line-height:1.5;color:var(--pwb-muted);padding:0 4px;}
+.pwb-month .pwb-day-empty{opacity:0;transition:opacity .12s ease;}
+.pwb-month .pwb-day-cell:hover .pwb-day-empty,.pwb-month .pwb-day-cell:focus-visible .pwb-day-empty,.pwb-month .pwb-day-cell:focus-within .pwb-day-empty{opacity:1;}
+@media (hover:none){.pwb-month .pwb-day-empty{opacity:1;}}
 .pwb-day-detail-actions{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px;}
 .pwb-day-detail-section{margin-top:10px;}
 .pwb-day-detail-row{display:flex;align-items:center;gap:8px;width:100%;padding:8px 10px;border:1px solid var(--pwb-border);border-radius:var(--pwb-radius-sm);margin-bottom:6px;cursor:pointer;text-align:left;background:var(--pwb-surface);}
@@ -795,6 +808,13 @@ white-space:nowrap;flex-shrink:0;text-align:center;vertical-align:middle;transit
 @media (max-width:480px){
   .pwb-dq{flex-wrap:wrap;}
   .pwb-dq-actions{width:100%;justify-content:flex-start;}
+}
+
+/* 较窄窗口：月历格变窄，时间/状态换到标题下一行，优先保证标题不早早截断 */
+@media (max-width:1200px){
+  .pwb-day-line{flex-wrap:wrap;row-gap:0;}
+  .pwb-day-line-main{flex:1 1 0;}
+  .pwb-day-line-time{flex:0 0 100%;margin-left:9px;font-size:11.5px;line-height:1.35;}
 }
 
 /* 尊重减少动态效果 */
@@ -2305,6 +2325,25 @@ var formatCn = (key) => {
   const [y, m, d] = String(key).split("-");
   return `${y}年${+m}月${+d}日`;
 };
+var MONTH_WEEKDAYS = ["一", "二", "三", "四", "五", "六", "日"];
+var daysInMonth = (k) => new Date(parseKey(monthStart(k)).getFullYear(), parseKey(monthStart(k)).getMonth() + 1, 0).getDate();
+var monthGrid = (k) => {
+  const start = monthStart(k);
+  const lead = (parseKey(start).getDay() + 6) % 7;
+  const cells = Array.from({ length: lead }, () => null);
+  for (let d = 1;d <= daysInMonth(k); d++)
+    cells.push(addDays(start, d - 1));
+  while (cells.length % 7 !== 0)
+    cells.push(null);
+  return cells;
+};
+var shiftMonthKey = (anchor, selectedDate, n) => {
+  const cur = monthStart(anchor);
+  const day = selectedDate && monthStart(selectedDate) === cur ? +selectedDate.slice(8, 10) : +anchor.slice(8, 10);
+  const target = new Date(+anchor.slice(0, 4), +anchor.slice(5, 7) - 1 + n, 1);
+  const last = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+  return fmtKey(new Date(target.getFullYear(), target.getMonth(), Math.min(day || 1, last)));
+};
 
 // src/client/editors.jsx
 function TaskModal({ task = {}, defaultDate, onClose, onSaved, onDeleted }) {
@@ -2844,28 +2883,28 @@ function TodayPage({ navigate }) {
 function ModuleHead({ icon, title, children }) {
   return import_react6.default.createElement("div", { className: "pwb-module-head" }, import_react6.default.createElement("div", { className: "pwb-module-title" }, import_react6.default.createElement(Icon, { name: icon, size: 15 }), import_react6.default.createElement("span", null, title)), children ? import_react6.default.createElement("div", { className: "pwb-module-actions" }, children) : null);
 }
-function EmptyRow({ text, children }) {
-  return import_react6.default.createElement("div", { className: "pwb-module-empty" }, import_react6.default.createElement("span", null, text), children ? import_react6.default.createElement("span", { className: "pwb-actions", style: { gap: 6 } }, children) : null);
+function EmptyRow({ text }) {
+  return import_react6.default.createElement("div", { className: "pwb-module-empty" }, import_react6.default.createElement("span", null, text));
 }
 function Today3Module({ today, onPick, onOpenTask, onComplete, onRemove }) {
-  return import_react6.default.createElement("section", { className: "pwb-module", "data-module": "today3" }, import_react6.default.createElement(ModuleHead, { icon: "target", title: "今天三件事" }, import_react6.default.createElement(Button, { size: "sm", variant: "ghost", onClick: onPick }, today.focus.length ? "更换" : "选择")), today.focus.length === 0 ? import_react6.default.createElement(EmptyRow, { text: "从待办中选出最多三件重点任务。" }, import_react6.default.createElement(Button, { size: "sm", icon: "plus", onClick: onPick }, "选择三件事")) : today.focus.map((t, i) => import_react6.default.createElement("div", { key: t.id, className: "pwb-focus-row" }, import_react6.default.createElement("span", { className: "pwb-focus-index" }, i + 1), import_react6.default.createElement(Checkbox, { checked: false, onChange: () => onComplete(t) }), import_react6.default.createElement("button", { type: "button", className: "pwb-item-title-btn", style: { flex: 1 }, onClick: () => onOpenTask(t) }, t.title), import_react6.default.createElement(Button, { size: "sm", variant: "ghost", icon: "close", "aria-label": "移出今天三件事", onClick: () => onRemove(t) }))));
+  return import_react6.default.createElement("section", { className: "pwb-module", "data-module": "today3" }, import_react6.default.createElement(ModuleHead, { icon: "target", title: "今天三件事" }, import_react6.default.createElement(Button, { size: "sm", variant: "ghost", onClick: onPick }, today.focus.length ? "更换" : "选择")), today.focus.length === 0 ? import_react6.default.createElement(EmptyRow, { text: "从待办中选出最多三件重点任务。" }) : today.focus.map((t, i) => import_react6.default.createElement("div", { key: t.id, className: "pwb-focus-row" }, import_react6.default.createElement("span", { className: "pwb-focus-index" }, i + 1), import_react6.default.createElement(Checkbox, { checked: false, onChange: () => onComplete(t) }), import_react6.default.createElement("button", { type: "button", className: "pwb-item-title-btn", style: { flex: 1 }, onClick: () => onOpenTask(t) }, t.title), import_react6.default.createElement(Button, { size: "sm", variant: "ghost", icon: "close", "aria-label": "移出今天三件事", onClick: () => onRemove(t) }))));
 }
 function TodayTasksModule({ today, onNew, onOpen, onToggle, onAll }) {
-  return import_react6.default.createElement("section", { className: "pwb-module", "data-module": "todayTasks" }, import_react6.default.createElement(ModuleHead, { icon: "list", title: "今日待办" }, import_react6.default.createElement(Button, { size: "sm", variant: "ghost", onClick: onAll }, "全部待办"), import_react6.default.createElement(Button, { size: "sm", icon: "plus", onClick: onNew }, "新增待办")), today.todaysTasks.length === 0 ? import_react6.default.createElement(EmptyRow, { text: "今天没有到期的待办。" }, import_react6.default.createElement(Button, { size: "sm", icon: "plus", onClick: onNew }, "新增待办")) : today.todaysTasks.map((t) => import_react6.default.createElement("div", { key: t.id, className: "pwb-focus-row" }, import_react6.default.createElement(Checkbox, { checked: t.status === "done", onChange: () => onToggle(t) }), import_react6.default.createElement("button", { type: "button", className: "pwb-item-title-btn", style: { flex: 1, textDecoration: t.status === "done" ? "line-through" : "none", color: t.status === "done" ? "var(--pwb-muted)" : undefined }, onClick: () => onOpen(t) }, t.title), t.estimateMin ? import_react6.default.createElement("span", { style: { fontSize: 12, color: "var(--pwb-muted)" } }, `预计 ${t.estimateMin} 分钟`) : null)));
+  return import_react6.default.createElement("section", { className: "pwb-module", "data-module": "todayTasks" }, import_react6.default.createElement(ModuleHead, { icon: "list", title: "今日待办" }, import_react6.default.createElement(Button, { size: "sm", variant: "ghost", onClick: onAll }, "全部待办"), import_react6.default.createElement(Button, { size: "sm", icon: "plus", onClick: onNew }, "新增待办")), today.todaysTasks.length === 0 ? import_react6.default.createElement(EmptyRow, { text: "今天没有到期的待办。" }) : today.todaysTasks.map((t) => import_react6.default.createElement("div", { key: t.id, className: "pwb-focus-row" }, import_react6.default.createElement(Checkbox, { checked: t.status === "done", onChange: () => onToggle(t) }), import_react6.default.createElement("button", { type: "button", className: "pwb-item-title-btn", style: { flex: 1, textDecoration: t.status === "done" ? "line-through" : "none", color: t.status === "done" ? "var(--pwb-muted)" : undefined }, onClick: () => onOpen(t) }, t.title), t.estimateMin ? import_react6.default.createElement("span", { style: { fontSize: 12, color: "var(--pwb-muted)" } }, `预计 ${t.estimateMin} 分钟`) : null)));
 }
 function TimelineModule({ today, onNew, onOpen }) {
-  return import_react6.default.createElement("section", { className: "pwb-module", "data-module": "timeline" }, import_react6.default.createElement(ModuleHead, { icon: "clock", title: "接下来的日程" }, import_react6.default.createElement(Button, { size: "sm", icon: "plus", onClick: onNew }, "新增日程")), today.events.length === 0 ? import_react6.default.createElement(EmptyRow, { text: "今天没有安排。" }, import_react6.default.createElement(Button, { size: "sm", icon: "plus", onClick: onNew }, "新增日程")) : import_react6.default.createElement("div", { className: "pwb-timeline" }, today.events.slice(0, 12).map((e) => import_react6.default.createElement("button", { key: e.instanceId, type: "button", className: "pwb-tl", onClick: () => onOpen(e) }, import_react6.default.createElement("span", { className: "pwb-tl-time" }, e.allDay ? "全天" : e.startTime), import_react6.default.createElement("span", { className: "pwb-tl-main" }, import_react6.default.createElement("span", { className: "pwb-tl-title" }, e.title), e.recurrence?.freq ? import_react6.default.createElement(Tag, { tone: "purple" }, "重复") : null, e.reminder ? import_react6.default.createElement(Tag, { tone: "blue" }, "提醒") : null)))));
+  return import_react6.default.createElement("section", { className: "pwb-module", "data-module": "timeline" }, import_react6.default.createElement(ModuleHead, { icon: "clock", title: "接下来的日程" }, import_react6.default.createElement(Button, { size: "sm", icon: "plus", onClick: onNew }, "新增日程")), today.events.length === 0 ? import_react6.default.createElement(EmptyRow, { text: "今天没有安排。" }) : import_react6.default.createElement("div", { className: "pwb-timeline" }, today.events.slice(0, 12).map((e) => import_react6.default.createElement("button", { key: e.instanceId, type: "button", className: "pwb-tl", onClick: () => onOpen(e) }, import_react6.default.createElement("span", { className: "pwb-tl-time" }, e.allDay ? "全天" : e.startTime), import_react6.default.createElement("span", { className: "pwb-tl-main" }, import_react6.default.createElement("span", { className: "pwb-tl-title" }, e.title), e.recurrence?.freq ? import_react6.default.createElement(Tag, { tone: "purple" }, "重复") : null, e.reminder ? import_react6.default.createElement(Tag, { tone: "blue" }, "提醒") : null)))));
 }
 function CarryoverModule({ today, onOpen, onComplete, onMoveToday, onReschedule, onCancel, onAll }) {
   return import_react6.default.createElement("section", { className: "pwb-module", "data-module": "carryover" }, import_react6.default.createElement(ModuleHead, { icon: "list", title: "昨日遗留" }, import_react6.default.createElement(Button, { size: "sm", variant: "ghost", onClick: onAll }, "查看全部待办")), today.carryover.length === 0 ? import_react6.default.createElement(EmptyRow, { text: "没有遗留任务。" }) : today.carryover.map((t) => import_react6.default.createElement("div", { key: t.id, className: "pwb-item", style: { alignItems: "center", flexWrap: "wrap" } }, import_react6.default.createElement("div", { className: "pwb-item-main" }, import_react6.default.createElement("button", { type: "button", className: "pwb-item-title-btn", onClick: () => onOpen(t) }, t.title), import_react6.default.createElement("div", { style: { fontSize: 12, color: "var(--pwb-muted)" } }, `原定 ${t.due || "无日期"}`)), import_react6.default.createElement("div", { className: "pwb-actions", style: { gap: 4 } }, import_react6.default.createElement(Button, { size: "sm", variant: "ghost", icon: "check", onClick: () => onComplete(t) }, "完成"), import_react6.default.createElement(Button, { size: "sm", variant: "ghost", onClick: () => onMoveToday(t) }, "移到今天"), import_react6.default.createElement(Button, { size: "sm", variant: "ghost", onClick: () => onReschedule(t) }, "重新排期"), import_react6.default.createElement(Button, { size: "sm", variant: "ghost", onClick: () => onCancel(t) }, "取消")))));
 }
 function ContinueModule({ today, allArticles, onNew, onPick, onOpen }) {
   const recent = today.recentArticles;
-  return import_react6.default.createElement("section", { className: "pwb-module", "data-module": "continue" }, import_react6.default.createElement(ModuleHead, { icon: "pen", title: "继续上次工作" }, import_react6.default.createElement(Button, { size: "sm", icon: "plus", onClick: onNew }, "新建稿件"), import_react6.default.createElement(Button, { size: "sm", variant: "ghost", onClick: onPick }, "打开已有稿件")), recent.length === 0 ? import_react6.default.createElement(EmptyRow, { text: allArticles.length ? "还没有最近编辑的稿件。" : "还没有稿件，新建一篇开始写作。" }, import_react6.default.createElement(Button, { size: "sm", icon: "plus", onClick: onNew }, "新建稿件"), allArticles.length ? import_react6.default.createElement(Button, { size: "sm", variant: "ghost", onClick: onPick }, "打开已有稿件") : null) : recent.map((a) => import_react6.default.createElement("button", { key: a.id, type: "button", className: "pwb-item clickable", style: { alignItems: "center", width: "100%", textAlign: "left" }, onClick: () => onOpen(a) }, import_react6.default.createElement("span", { className: "pwb-item-main" }, import_react6.default.createElement("span", { className: "title", style: { display: "block" } }, a.title || "未命名"), import_react6.default.createElement("span", { style: { display: "block", fontSize: 12, color: "var(--pwb-muted)" } }, "最近编辑 " + (a.updatedAt || "").slice(0, 10))), import_react6.default.createElement(Icon, { name: "arrowRight", size: 14 }))));
+  return import_react6.default.createElement("section", { className: "pwb-module", "data-module": "continue" }, import_react6.default.createElement(ModuleHead, { icon: "pen", title: "继续上次工作" }, import_react6.default.createElement(Button, { size: "sm", variant: "ghost", onClick: onPick }, "打开已有稿件"), import_react6.default.createElement(Button, { size: "sm", icon: "plus", onClick: onNew }, "新建稿件")), recent.length === 0 ? import_react6.default.createElement(EmptyRow, { text: allArticles.length ? "还没有最近编辑的稿件。" : "还没有稿件，新建一篇开始写作。" }) : recent.map((a) => import_react6.default.createElement("button", { key: a.id, type: "button", className: "pwb-item clickable", style: { alignItems: "center", width: "100%", textAlign: "left" }, onClick: () => onOpen(a) }, import_react6.default.createElement("span", { className: "pwb-item-main" }, import_react6.default.createElement("span", { className: "title", style: { display: "block" } }, a.title || "未命名"), import_react6.default.createElement("span", { style: { display: "block", fontSize: 12, color: "var(--pwb-muted)" } }, "最近编辑 " + (a.updatedAt || "").slice(0, 10))), import_react6.default.createElement(Icon, { name: "arrowRight", size: 14 }))));
 }
 function GoalsModule({ today, onNew, onOpen, onAll }) {
   const goals = today.goalSummaries;
-  return import_react6.default.createElement("section", { className: "pwb-module", "data-module": "goals" }, import_react6.default.createElement(ModuleHead, { icon: "target", title: "目标摘要" }, goals.length > 6 ? import_react6.default.createElement(Button, { size: "sm", variant: "ghost", onClick: onAll }, "查看全部") : null, import_react6.default.createElement(Button, { size: "sm", icon: "plus", onClick: onNew }, "新建目标")), goals.length === 0 ? import_react6.default.createElement(EmptyRow, { text: "还没有目标。" }, import_react6.default.createElement(Button, { size: "sm", icon: "plus", onClick: onNew }, "新建目标")) : goals.slice(0, 6).map((g) => import_react6.default.createElement("button", { key: g.id, type: "button", className: "pwb-goal-mini", onClick: () => onOpen(g) }, import_react6.default.createElement("div", { className: "pwb-row", style: { justifyContent: "space-between", gap: 8 } }, import_react6.default.createElement("span", { className: "pwb-goal-mini-title" }, g.title), import_react6.default.createElement("span", { style: { fontSize: 12, color: "var(--pwb-muted)", whiteSpace: "nowrap" } }, g.progress?.label || "待设置")), import_react6.default.createElement("div", { className: "pwb-goal-mini-meta" }, import_react6.default.createElement("div", { style: { flex: 1 } }, import_react6.default.createElement(ProgressBar, { percent: g.progress?.percent })), g.nextStep ? import_react6.default.createElement("span", { className: "pwb-goal-mini-next" }, "下一步：" + g.nextStep) : null))));
+  return import_react6.default.createElement("section", { className: "pwb-module", "data-module": "goals" }, import_react6.default.createElement(ModuleHead, { icon: "target", title: "目标摘要" }, goals.length > 6 ? import_react6.default.createElement(Button, { size: "sm", variant: "ghost", onClick: onAll }, "查看全部") : null, import_react6.default.createElement(Button, { size: "sm", icon: "plus", onClick: onNew }, "新建目标")), goals.length === 0 ? import_react6.default.createElement(EmptyRow, { text: "还没有目标。" }) : goals.slice(0, 6).map((g) => import_react6.default.createElement("button", { key: g.id, type: "button", className: "pwb-goal-mini", onClick: () => onOpen(g) }, import_react6.default.createElement("div", { className: "pwb-row", style: { justifyContent: "space-between", gap: 8 } }, import_react6.default.createElement("span", { className: "pwb-goal-mini-title" }, g.title), import_react6.default.createElement("span", { style: { fontSize: 12, color: "var(--pwb-muted)", whiteSpace: "nowrap" } }, g.progress?.label || "待设置")), import_react6.default.createElement("div", { className: "pwb-goal-mini-meta" }, import_react6.default.createElement("div", { style: { flex: 1 } }, import_react6.default.createElement(ProgressBar, { percent: g.progress?.percent })), g.nextStep ? import_react6.default.createElement("span", { className: "pwb-goal-mini-next" }, "下一步：" + g.nextStep) : null))));
 }
 function ProgressBar({ percent }) {
   const p = percent == null ? 0 : Math.min(100, Math.max(0, percent));
@@ -2977,21 +3016,63 @@ function CalendarPage({ navigate }) {
   const [editingEvent, setEditingEvent] = import_react8.default.useState(null);
   const [dayDetail, setDayDetail] = import_react8.default.useState(null);
   const [lastDeleted, setLastDeleted] = import_react8.default.useState(null);
+  const rangeSeq = import_react8.default.useRef(0);
+  const rangeKeyRef = import_react8.default.useRef("");
+  const anchorRef = import_react8.default.useRef(anchor);
+  const selectedRef = import_react8.default.useRef(selectedDate);
+  import_react8.default.useEffect(() => {
+    anchorRef.current = anchor;
+  }, [anchor]);
+  import_react8.default.useEffect(() => {
+    selectedRef.current = selectedDate;
+  }, [selectedDate]);
   const loadRange = import_react8.default.useCallback(async () => {
+    const seq = ++rangeSeq.current;
     if (view === "list")
       return;
     const from = view === "day" ? anchor : view === "week" ? weekStart(anchor) : monthStart(anchor);
     const to = view === "day" ? anchor : view === "week" ? addDays(from, 6) : monthEnd(anchor);
+    const key = `${view}:${from}:${to}`;
+    if (rangeKeyRef.current !== key) {
+      rangeKeyRef.current = key;
+      setRangeEvents([]);
+    }
     try {
       const r = await api.eventsRange(from, to);
+      if (seq !== rangeSeq.current)
+        return;
       setRangeEvents(r.items || []);
     } catch {
-      setRangeEvents([]);
+      if (seq === rangeSeq.current)
+        setRangeEvents([]);
     }
   }, [view, anchor]);
   import_react8.default.useEffect(() => {
     loadRange();
   }, [loadRange, state]);
+  const moveRange = (direction) => {
+    if (view === "month") {
+      const next = shiftMonthKey(anchorRef.current, selectedRef.current, direction);
+      anchorRef.current = next;
+      selectedRef.current = next;
+      setAnchor(next);
+      setSelectedDate(next);
+      return;
+    }
+    const step = view === "week" ? 7 * direction : direction;
+    const next = addDays(anchorRef.current, step);
+    anchorRef.current = next;
+    selectedRef.current = next;
+    setAnchor(next);
+    setSelectedDate(next);
+  };
+  const goToday = () => {
+    const t = todayKey();
+    anchorRef.current = t;
+    selectedRef.current = t;
+    setAnchor(t);
+    setSelectedDate(t);
+  };
   const tasks = (state?.tasks || []).filter((t) => !t.archivedAt);
   const byDate = import_react8.default.useMemo(() => {
     const map = new Map;
@@ -3011,6 +3092,7 @@ function CalendarPage({ navigate }) {
     return map;
   }, [rangeEvents, tasks]);
   const openDay = (d) => {
+    selectedRef.current = d;
     setSelectedDate(d);
     setDayDetail(d);
   };
@@ -3052,18 +3134,7 @@ function CalendarPage({ navigate }) {
   };
   const startNewEvent = (date) => setEditingEvent({ startDate: date });
   const startNewTask = (date) => setEditingTask({ due: date });
-  return import_react8.default.createElement("div", { className: "pwb-section" }, import_react8.default.createElement("div", { className: "pwb-page-head" }, import_react8.default.createElement("div", null, import_react8.default.createElement("h1", { className: "pwb-h1" }, "日程与待办"), import_react8.default.createElement("p", { className: "pwb-sub" }, "截止时间与执行时间分开保存；移动日程不会改变任务截止日期。")), import_react8.default.createElement("div", { className: "pwb-actions" }, [["list", "列表"], ["day", "日"], ["week", "周"], ["month", "月"]].map(([v, l]) => import_react8.default.createElement(Button, { key: v, size: "sm", variant: view === v ? "primary" : "ghost", onClick: () => setView(v), "aria-pressed": view === v }, l)), import_react8.default.createElement(Button, { variant: "primary", size: "sm", icon: "plus", onClick: () => startNewTask(view === "list" ? todayKey() : view === "month" ? selectedDate : anchor) }, "新增待办"), import_react8.default.createElement(Button, { size: "sm", icon: "plus", onClick: () => startNewEvent(view === "list" ? todayKey() : view === "month" ? selectedDate : anchor) }, "新增日程"))), lastDeleted ? import_react8.default.createElement("div", { className: "pwb-undo-bar", role: "status" }, import_react8.default.createElement("span", null, `已删除「${String(lastDeleted.title || "").slice(0, 24)}」`), import_react8.default.createElement("div", { className: "pwb-actions", style: { gap: 6 } }, import_react8.default.createElement(Button, { size: "sm", icon: "undo", onClick: undoDelete }, "撤销"), import_react8.default.createElement(Button, { size: "sm", variant: "ghost", onClick: () => setLastDeleted(null) }, "关闭"))) : null, view !== "list" && import_react8.default.createElement("div", { className: "pwb-toolbar" }, import_react8.default.createElement("div", { className: "pwb-toolbar-group" }, import_react8.default.createElement(Button, { size: "sm", variant: "ghost", icon: "back", "aria-label": "上一页", onClick: () => {
-    const d = addDays(anchor, view === "month" ? -1 : view === "week" ? -7 : -1);
-    setAnchor(d);
-    setSelectedDate(d);
-  } }), import_react8.default.createElement("span", { style: { fontWeight: 600, minWidth: 150, textAlign: "center" } }, anchorLabel(anchor, view)), import_react8.default.createElement(Button, { size: "sm", variant: "ghost", icon: "chevron", "aria-label": "下一页", onClick: () => {
-    const d = addDays(anchor, view === "month" ? 1 : view === "week" ? 7 : 1);
-    setAnchor(d);
-    setSelectedDate(d);
-  } }), import_react8.default.createElement(Button, { size: "sm", variant: "ghost", onClick: () => {
-    setAnchor(todayKey());
-    setSelectedDate(todayKey());
-  } }, "今天"))), view === "list" ? import_react8.default.createElement(ListView, { tasks, events: state?.events || [], onEditTask: setEditingTask, onEditEvent: (e) => setEditingEvent({ ...e, instanceDate: e.recurrence ? e.startDate : undefined }), onNewEvent: () => startNewEvent(todayKey()), onNewTask: () => startNewTask(todayKey()) }) : view === "month" ? import_react8.default.createElement(MonthView, { anchor, byDate, selectedDate, today: todayKey(), onOpenDay: openDay, onOpenEvent: openEvent, onOpenTask: openTask }) : view === "week" ? import_react8.default.createElement(WeekView, { anchor, byDate, today: todayKey(), selectedDate, onOpenDay: openDay, onOpenEvent: openEvent, onOpenTask: openTask, onAdd: (d) => startNewEvent(d) }) : import_react8.default.createElement(DayAgenda, { date: anchor, events: byDate.get(anchor)?.events || [], tasks: byDate.get(anchor)?.tasks || [], onOpenEvent: openEvent, onOpenTask: openTask, onAddEvent: () => startNewEvent(anchor), onAddTask: () => startNewTask(anchor) }), dayDetail ? import_react8.default.createElement(Modal, {
+  return import_react8.default.createElement("div", { className: "pwb-section" }, import_react8.default.createElement("div", { className: "pwb-page-head" }, import_react8.default.createElement("div", null, import_react8.default.createElement("h1", { className: "pwb-h1" }, "日程与待办"), import_react8.default.createElement("p", { className: "pwb-sub" }, "截止时间与执行时间分开保存；移动日程不会改变任务截止日期。")), import_react8.default.createElement("div", { className: "pwb-actions" }, [["list", "列表"], ["day", "日"], ["week", "周"], ["month", "月"]].map(([v, l]) => import_react8.default.createElement(Button, { key: v, size: "sm", variant: view === v ? "primary" : "ghost", onClick: () => setView(v), "aria-pressed": view === v }, l)), import_react8.default.createElement(Button, { variant: "primary", size: "sm", icon: "plus", onClick: () => startNewTask(view === "list" ? todayKey() : view === "month" ? selectedDate : anchor) }, "新增待办"), import_react8.default.createElement(Button, { size: "sm", icon: "plus", onClick: () => startNewEvent(view === "list" ? todayKey() : view === "month" ? selectedDate : anchor) }, "新增日程"))), lastDeleted ? import_react8.default.createElement("div", { className: "pwb-undo-bar", role: "status" }, import_react8.default.createElement("span", null, `已删除「${String(lastDeleted.title || "").slice(0, 24)}」`), import_react8.default.createElement("div", { className: "pwb-actions", style: { gap: 6 } }, import_react8.default.createElement(Button, { size: "sm", icon: "undo", onClick: undoDelete }, "撤销"), import_react8.default.createElement(Button, { size: "sm", variant: "ghost", onClick: () => setLastDeleted(null) }, "关闭"))) : null, view !== "list" && import_react8.default.createElement("div", { className: "pwb-toolbar" }, import_react8.default.createElement("div", { className: "pwb-toolbar-group", role: "group", "aria-label": "浏览日期" }, import_react8.default.createElement(Button, { size: "sm", variant: "ghost", icon: "back", "aria-label": view === "month" ? "上个月" : view === "week" ? "上一周" : "前一天", title: view === "month" ? "上个月" : view === "week" ? "上一周" : "前一天", "data-pwb": "calendar-prev", onClick: () => moveRange(-1) }), import_react8.default.createElement("span", { style: { fontWeight: 600, minWidth: 150, textAlign: "center" }, "aria-live": "polite", "data-pwb": "calendar-title" }, anchorLabel(anchor, view)), import_react8.default.createElement(Button, { size: "sm", variant: "ghost", icon: "arrowRight", "aria-label": view === "month" ? "下个月" : view === "week" ? "下一周" : "后一天", title: view === "month" ? "下个月" : view === "week" ? "下一周" : "后一天", "data-pwb": "calendar-next", onClick: () => moveRange(1) }), import_react8.default.createElement(Button, { size: "sm", variant: "ghost", onClick: goToday, title: "回到当前年月并定位今天", "data-pwb": "calendar-today" }, "今天"))), view === "list" ? import_react8.default.createElement(ListView, { tasks, events: state?.events || [], onEditTask: setEditingTask, onEditEvent: (e) => setEditingEvent({ ...e, instanceDate: e.recurrence ? e.startDate : undefined }), onNewEvent: () => startNewEvent(todayKey()), onNewTask: () => startNewTask(todayKey()) }) : view === "month" ? import_react8.default.createElement(MonthView, { anchor, byDate, selectedDate, today: todayKey(), onOpenDay: openDay, onOpenEvent: openEvent, onOpenTask: openTask }) : view === "week" ? import_react8.default.createElement(WeekView, { anchor, byDate, today: todayKey(), selectedDate, onOpenDay: openDay, onOpenEvent: openEvent, onOpenTask: openTask, onAdd: (d) => startNewEvent(d) }) : import_react8.default.createElement(DayAgenda, { date: anchor, events: byDate.get(anchor)?.events || [], tasks: byDate.get(anchor)?.tasks || [], onOpenEvent: openEvent, onOpenTask: openTask, onAddEvent: () => startNewEvent(anchor), onAddTask: () => startNewTask(anchor) }), dayDetail ? import_react8.default.createElement(Modal, {
     title: `${formatCn(dayDetail)} ${weekdayLabel(dayDetail)}${dayDetail === todayKey() ? " · 今天" : ""}`,
     onClose: () => setDayDetail(null),
     width: 560,
@@ -3089,25 +3160,32 @@ function ListView({ tasks, events, onEditTask, onEditEvent, onNewEvent, onNewTas
   return import_react8.default.createElement("div", { className: "pwb-grid cols-2", style: { marginTop: 8 } }, import_react8.default.createElement("div", { className: "pwb-card" }, import_react8.default.createElement("div", { className: "pwb-row", style: { justifyContent: "space-between", marginBottom: 8 } }, import_react8.default.createElement("div", { className: "pwb-row", style: { gap: 8 } }, import_react8.default.createElement("div", { className: "pwb-h2", style: { margin: 0 } }, "待办"), import_react8.default.createElement(Button, { size: "sm", variant: "ghost", icon: "plus", onClick: onNewTask }, "新增")), import_react8.default.createElement("div", { className: "pwb-actions", style: { gap: 4 } }, [["open", "进行中"], ["done", "已完成"], ["overdue", "逾期"], ["all", "全部"]].map(([k, l]) => import_react8.default.createElement(Button, { key: k, size: "sm", variant: filter === k ? "primary" : "ghost", onClick: () => setFilter(k) }, l)))), shown.map((t) => import_react8.default.createElement("div", { key: t.id, className: "pwb-item", "data-done": t.status === "done" ? "1" : "0", style: { alignItems: "center" } }, import_react8.default.createElement(Checkbox, { checked: t.status === "done", onChange: () => run(() => t.status === "done" ? api.reopenTask(t.id) : api.completeTask(t.id)) }), import_react8.default.createElement("div", { className: "pwb-item-main" }, import_react8.default.createElement("button", { type: "button", className: "pwb-item-title-btn", onClick: () => onEditTask(t) }, t.title), import_react8.default.createElement("div", { className: "pwb-row", style: { gap: 6, marginTop: 2 } }, t.due ? import_react8.default.createElement(Tag, { tone: "blue" }, `截止 ${t.due}`) : null, t.status === "cancelled" ? import_react8.default.createElement(Tag, { tone: "gray" }, "已取消") : null, t.priority > 1 ? import_react8.default.createElement(Tag, { tone: "apricot" }, "重要") : null, t.estimateMin ? import_react8.default.createElement("span", { style: { fontSize: 12, color: "var(--pwb-muted)" } }, `预计 ${t.estimateMin}m`) : null)))), shown.length === 0 ? import_react8.default.createElement(Empty, { hint: filter === "open" ? "没有进行中的待办。" : "没有匹配的待办。" }) : null), import_react8.default.createElement("div", { className: "pwb-card" }, import_react8.default.createElement("div", { className: "pwb-row", style: { justifyContent: "space-between", marginBottom: 8 } }, import_react8.default.createElement("div", { className: "pwb-h2", style: { margin: 0 } }, "日程"), import_react8.default.createElement(Button, { size: "sm", icon: "plus", onClick: onNewEvent }, "新增")), sortedEvents.length === 0 ? import_react8.default.createElement(Empty, { hint: "没有日程。" }) : sortedEvents.map((e) => import_react8.default.createElement("div", { key: e.id, className: "pwb-item", style: { alignItems: "center" } }, import_react8.default.createElement("div", { className: "pwb-item-main" }, import_react8.default.createElement("button", { type: "button", className: "pwb-item-title-btn", onClick: () => onEditEvent(e) }, e.title || "未命名日程"), import_react8.default.createElement("div", { className: "pwb-row", style: { gap: 6, marginTop: 2 } }, import_react8.default.createElement("span", { style: { fontSize: 12, color: "var(--pwb-muted)" } }, `${e.startDate} ${e.allDay ? "全天" : e.startTime || ""}`), e.recurrence?.freq ? import_react8.default.createElement(Tag, { tone: "purple" }, "重复") : null))))));
 }
 function MonthView({ anchor, byDate, selectedDate, today, onOpenDay, onOpenEvent, onOpenTask }) {
-  const start = monthStart(anchor);
-  const firstDow = parseKey(start).getDay();
-  const daysInMonth = new Date(parseKey(start).getFullYear(), parseKey(start).getMonth() + 1, 0).getDate();
-  const cells = [];
-  for (let i = 0;i < firstDow; i++)
-    cells.push(null);
-  for (let d = 1;d <= daysInMonth; d++)
-    cells.push(addDays(start, d - 1));
-  while (cells.length % 7 !== 0)
-    cells.push(null);
-  return import_react8.default.createElement("div", { className: "pwb-month", role: "grid", "aria-label": anchorLabel(anchor, "month") }, ["日", "一", "二", "三", "四", "五", "六"].map((w) => import_react8.default.createElement("div", { key: w, className: "pwb-month-wd", role: "columnheader" }, w)), cells.map((d, i) => {
+  const cells = monthGrid(anchor);
+  const [expanded, setExpanded] = import_react8.default.useState(() => new Set);
+  import_react8.default.useEffect(() => {
+    setExpanded(new Set);
+  }, [anchor]);
+  const toggleExpand = (e, d) => {
+    e.stopPropagation();
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      if (next.has(d))
+        next.delete(d);
+      else
+        next.add(d);
+      return next;
+    });
+  };
+  return import_react8.default.createElement("div", { className: "pwb-month", role: "grid", "aria-label": anchorLabel(anchor, "month") }, MONTH_WEEKDAYS.map((w) => import_react8.default.createElement("div", { key: w, className: "pwb-month-wd", role: "columnheader" }, w)), cells.map((d, i) => {
     if (!d)
       return import_react8.default.createElement("div", { key: "x" + i, "aria-hidden": "true" });
     const day = byDate.get(d) || { events: [], tasks: [] };
     const items = [
-      ...day.events.map((e) => ({ kind: "event", id: e.instanceId || e.id, title: e.title || "未命名日程", time: e.allDay ? "全天" : e.startTime || "", ref: e })),
-      ...day.tasks.map((t) => ({ kind: "task", id: t.id, title: t.title || "未命名待办", time: t.status === "done" ? "已完成" : "", ref: t }))
+      ...day.events.map((e) => ({ kind: "event", id: e.instanceId || e.id, title: e.title || "未命名日程", time: e.allDay ? "全天" : e.startTime || "", done: false, ref: e })),
+      ...day.tasks.map((t) => ({ kind: "task", id: t.id, title: t.title || "未命名待办", time: t.status === "done" ? "已完成" : "", done: t.status === "done", ref: t }))
     ];
-    const shown = items.slice(0, 2);
+    const isOpen = expanded.has(d);
+    const shown = isOpen ? items : items.slice(0, 2);
     const rest = items.length - shown.length;
     return import_react8.default.createElement("div", {
       key: d,
@@ -3116,6 +3194,7 @@ function MonthView({ anchor, byDate, selectedDate, today, onOpenDay, onOpenEvent
       tabIndex: 0,
       "data-today": d === today ? "1" : "0",
       "data-selected": d === selectedDate ? "1" : "0",
+      "data-empty": items.length === 0 ? "1" : "0",
       "aria-label": `${formatCn(d)} ${weekdayLabel(d)}，${items.length} 项记录`,
       onClick: () => onOpenDay(d),
       onKeyDown: (e) => {
@@ -3126,21 +3205,36 @@ function MonthView({ anchor, byDate, selectedDate, today, onOpenDay, onOpenEvent
           onOpenDay(d);
         }
       }
-    }, import_react8.default.createElement("div", { className: "pwb-day-head" }, import_react8.default.createElement("span", { className: "pwb-day-num" }, +d.slice(8)), d === today ? import_react8.default.createElement("span", { className: "pwb-day-today-tag" }, "今天") : null), shown.map((it) => import_react8.default.createElement("button", {
-      key: it.kind + ":" + it.id,
+    }, import_react8.default.createElement("div", { className: "pwb-day-head" }, import_react8.default.createElement("span", { className: "pwb-day-num" }, +d.slice(8)), d === today ? import_react8.default.createElement("span", { className: "pwb-day-today-tag" }, "今天") : null), shown.map((it) => import_react8.default.createElement(DayLine, { key: it.kind + ":" + it.id, it, onOpen: () => it.kind === "event" ? onOpenEvent(it.ref) : onOpenTask(it.ref) })), rest > 0 ? import_react8.default.createElement("button", {
       type: "button",
-      className: "pwb-day-line",
-      "data-kind": it.kind,
-      title: `${it.time ? it.time + " " : ""}${it.title}`,
-      onClick: (e) => {
-        e.stopPropagation();
-        if (it.kind === "event")
-          onOpenEvent(it.ref);
-        else
-          onOpenTask(it.ref);
-      }
-    }, import_react8.default.createElement("span", { className: "pwb-day-line-text" }, `${it.time ? it.time + " " : ""}${it.title}`))), rest > 0 ? import_react8.default.createElement("div", { className: "pwb-day-more" }, `还有 ${rest} 项`) : null, items.length === 0 ? import_react8.default.createElement("div", { className: "pwb-day-empty" }, "点击查看 / 新增") : null);
+      className: "pwb-day-more",
+      "data-pwb": "day-more",
+      "aria-label": `${d} 还有 ${rest} 项，展开查看`,
+      title: `展开其余 ${rest} 项`,
+      onClick: (e) => toggleExpand(e, d)
+    }, `还有 ${rest} 项`) : null, isOpen && items.length > 2 ? import_react8.default.createElement("button", {
+      type: "button",
+      className: "pwb-day-more",
+      "data-pwb": "day-collapse",
+      "aria-label": `${d} 收起更多事项`,
+      title: "收起",
+      onClick: (e) => toggleExpand(e, d)
+    }, "收起") : null, items.length === 0 ? import_react8.default.createElement("div", { className: "pwb-day-empty", "data-pwb": "day-empty-hint", "aria-hidden": "true" }, "＋ 新增") : null);
   }));
+}
+function DayLine({ it, onOpen }) {
+  const title = `${it.title}${it.time ? " · " + it.time : ""}`;
+  return import_react8.default.createElement("button", {
+    type: "button",
+    className: "pwb-day-line",
+    "data-kind": it.kind,
+    "data-done": it.done ? "1" : "0",
+    title,
+    onClick: (e) => {
+      e.stopPropagation();
+      onOpen();
+    }
+  }, import_react8.default.createElement("span", { className: "pwb-day-line-main" }, import_react8.default.createElement("span", { className: "pwb-day-mark", "aria-hidden": "true" }), import_react8.default.createElement("span", { className: "pwb-day-line-text" }, it.title)), it.time ? import_react8.default.createElement("span", { className: "pwb-day-line-time" }, it.time) : null);
 }
 function WeekView({ anchor, byDate, today, selectedDate, onOpenDay, onOpenEvent, onOpenTask, onAdd }) {
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart(anchor), i));
@@ -3148,15 +3242,9 @@ function WeekView({ anchor, byDate, today, selectedDate, onOpenDay, onOpenEvent,
     const day = byDate.get(d) || { events: [], tasks: [] };
     const items = [
       ...day.events.map((e) => ({ kind: "event", id: e.instanceId || e.id, title: e.title || "未命名日程", time: e.allDay ? "全天" : e.startTime || "", ref: e })),
-      ...day.tasks.map((t) => ({ kind: "task", id: t.id, title: t.title || "未命名待办", time: "", ref: t }))
+      ...day.tasks.map((t) => ({ kind: "task", id: t.id, title: t.title || "未命名待办", time: t.status === "done" ? "已完成" : "", done: t.status === "done", ref: t }))
     ];
-    return import_react8.default.createElement("div", { key: d, className: "pwb-card", "data-today": d === today ? "1" : "0", style: { padding: 10, minHeight: 140, borderColor: d === today ? "var(--pwb-primary)" : undefined } }, import_react8.default.createElement("div", { className: "pwb-row", style: { justifyContent: "space-between", gap: 4, marginBottom: 6 } }, import_react8.default.createElement("button", { type: "button", className: "pwb-item-title-btn", style: { fontSize: 13, fontWeight: 600 }, onClick: () => onOpenDay(d) }, `${d.slice(5)} ${weekdayLabel(d)}${d === today ? " · 今天" : ""}`), import_react8.default.createElement(Button, { size: "sm", variant: "ghost", icon: "plus", "aria-label": `${d} 新增日程`, onClick: () => onAdd(d) })), items.map((it) => import_react8.default.createElement("button", {
-      key: it.kind + ":" + it.id,
-      type: "button",
-      className: "pwb-day-line",
-      "data-kind": it.kind,
-      onClick: () => it.kind === "event" ? onOpenEvent(it.ref) : onOpenTask(it.ref)
-    }, import_react8.default.createElement("span", { className: "pwb-day-line-text" }, `${it.time ? it.time + " " : ""}${it.title}`))), items.length === 0 ? import_react8.default.createElement("div", { className: "pwb-day-empty" }, "暂无安排") : null);
+    return import_react8.default.createElement("div", { key: d, className: "pwb-card", "data-today": d === today ? "1" : "0", style: { padding: 10, minHeight: 140, borderColor: d === today ? "var(--pwb-primary)" : undefined } }, import_react8.default.createElement("div", { className: "pwb-row", style: { justifyContent: "space-between", gap: 4, marginBottom: 6 } }, import_react8.default.createElement("button", { type: "button", className: "pwb-item-title-btn", style: { fontSize: 13, fontWeight: 600 }, onClick: () => onOpenDay(d) }, `${d.slice(5)} ${weekdayLabel(d)}${d === today ? " · 今天" : ""}`), import_react8.default.createElement(Button, { size: "sm", variant: "ghost", icon: "plus", "aria-label": `${d} 新增日程`, onClick: () => onAdd(d) })), items.map((it) => import_react8.default.createElement(DayLine, { key: it.kind + ":" + it.id, it, onOpen: () => it.kind === "event" ? onOpenEvent(it.ref) : onOpenTask(it.ref) })), items.length === 0 ? import_react8.default.createElement("div", { className: "pwb-day-empty" }, "暂无安排") : null);
   }));
 }
 function DayAgenda({ date, events, tasks, onOpenEvent, onOpenTask, onAddEvent, onAddTask, hideHeading }) {
@@ -4608,7 +4696,7 @@ function SettingsPage({ navigate }) {
     }
   };
   const automations = state?.automations || [];
-  return import_react14.default.createElement("div", { className: "pwb-section" }, import_react14.default.createElement("h1", { className: "pwb-h1" }, "设置"), import_react14.default.createElement("p", { className: "pwb-sub" }, "数据本地优先，可完整备份与恢复；备份不包含凭据。"), import_react14.default.createElement("div", { className: "pwb-card", style: { marginBottom: 12 } }, import_react14.default.createElement("div", { className: "pwb-h2" }, "外观与偏好"), import_react14.default.createElement("div", { className: "pwb-grid cols-2" }, import_react14.default.createElement(SettingRow, { label: "主题" }, import_react14.default.createElement(Select, { value: s.theme || "system", onChange: (e) => set({ theme: e.target.value }), options: [["system", "跟随系统"], ["light", "浅色"], ["dark", "深色"]].map(([v, l]) => ({ value: v, label: l })) })), import_react14.default.createElement(SettingRow, { label: "每周起始日" }, import_react14.default.createElement(Select, { value: String(s.weekStart ?? 1), onChange: (e) => set({ weekStart: +e.target.value }), options: [["1", "周一"], ["0", "周日"]].map(([v, l]) => ({ value: v, label: l })) })), import_react14.default.createElement(SettingRow, { label: "应用内提醒" }, import_react14.default.createElement(Toggle, { checked: s.remindersEnabled !== false, onChange: (v) => set({ remindersEnabled: v }) }))), import_react14.default.createElement("div", { className: "pwb-h3", style: { marginTop: 12 } }, "快捷记录快捷键：Cmd/Ctrl + K（全局，工作台内可用）")), import_react14.default.createElement("div", { className: "pwb-card", style: { marginBottom: 12, scrollMarginTop: 12 }, id: "pwb-settings-daily" }, import_react14.default.createElement("div", { className: "pwb-h2" }, "每日一言"), import_react14.default.createElement("p", { className: "pwb-q-tiny", style: { margin: "-2px 0 8px" } }, "首页日期下方的本地每日一言。默认开启；可在此设置显示开关、主题、署名与来源，也可到个人资料库管理语录、导入导出。"), import_react14.default.createElement(DailyQuoteSettings, { navigate })), import_react14.default.createElement("div", { className: "pwb-card", style: { marginBottom: 12, scrollMarginTop: 12 }, id: "pwb-settings-ai-letter" }, import_react14.default.createElement("div", { className: "pwb-h2" }, "AI 寄语"), import_react14.default.createElement("p", { className: "pwb-q-tiny", style: { margin: "-2px 0 8px" } }, "可选的个性化每日寄语，默认关闭。仅在你明确开启并授权来源后才会调用模型；未授权时不读取、不发送。"), import_react14.default.createElement(AiLetterSettings)), import_react14.default.createElement("div", { className: "pwb-card", style: { marginBottom: 12, scrollMarginTop: 12 }, id: "pwb-settings-timezone" }, import_react14.default.createElement("div", { className: "pwb-h2" }, "时区"), import_react14.default.createElement("p", { className: "pwb-q-tiny", style: { margin: "-2px 0 8px" } }, "影响每日一言的自然日切换、展示历史与记录日期。默认跟随系统。"), import_react14.default.createElement(TimezoneSettings)), import_react14.default.createElement("div", { className: "pwb-card", style: { marginBottom: 12 } }, import_react14.default.createElement("div", { className: "pwb-h2" }, "AI 上下文与授权"), import_react14.default.createElement("div", { className: "pwb-grid cols-2" }, Object.entries({ includeTasks: "任务", includeEvents: "日程", includeGoals: "目标", includeInspirations: "灵感", includeMaterials: "素材", includeArticles: "稿件" }).map(([k, l]) => import_react14.default.createElement(SettingRow, { key: k, label: `允许 AI 引用${l}` }, import_react14.default.createElement(Toggle, { checked: s.aiContext?.[k] !== false, onChange: (v) => set({ aiContext: { ...s.aiContext || {}, [k]: v } }) }))))), import_react14.default.createElement("div", { className: "pwb-card", style: { marginBottom: 12 } }, import_react14.default.createElement("div", { className: "pwb-row", style: { justifyContent: "space-between" } }, import_react14.default.createElement("div", { className: "pwb-h2", style: { margin: 0 } }, "自动化"), import_react14.default.createElement(Button, { size: "sm", icon: "plus", onClick: () => setAutomationEdit({ name: "", trigger: "daily", instruction: "", outputTo: "log" }) }, "新建")), automations.length === 0 ? import_react14.default.createElement(Empty, { hint: "配置晨间建议、晚间总结、每周复盘等（默认关闭，需手动启用）。" }) : automations.map((a) => import_react14.default.createElement("div", { key: a.id, className: "pwb-item", style: { alignItems: "center" } }, import_react14.default.createElement("div", { style: { flex: 1 } }, import_react14.default.createElement("div", { className: "title" }, a.name), import_react14.default.createElement("div", { style: { fontSize: 12, color: "var(--pwb-muted)" } }, `${triggerLabel(a.trigger)} · ${a.outputTo === "log" ? "写入日志" : "写入收集箱"}`)), import_react14.default.createElement(Toggle, { checked: a.enabled, onChange: (v) => run(() => api.update("automations", a.id, { enabled: v })) }), import_react14.default.createElement(Button, { size: "sm", variant: "ghost", icon: "play", onClick: () => run(() => api.runAutomation(a.id), { successMsg: "已运行" }) }), import_react14.default.createElement(Button, { size: "sm", variant: "ghost", icon: "settings", onClick: () => setAutomationEdit(a) })))), import_react14.default.createElement("div", { className: "pwb-card" }, import_react14.default.createElement("div", { className: "pwb-h2" }, "数据管理"), import_react14.default.createElement("div", { className: "pwb-row", style: { gap: 8, marginBottom: 12 } }, import_react14.default.createElement(Button, { icon: "download", onClick: doBackup }, "立即备份"), import_react14.default.createElement(Button, { icon: "upload", onClick: doExport }, "导出 JSON"), import_react14.default.createElement(Button, { icon: "upload", onClick: () => setImportData("{}") }, "导入 JSON"), import_react14.default.createElement(Button, { icon: "trash", variant: "ghost", onClick: async () => {
+  return import_react14.default.createElement("div", { className: "pwb-section" }, import_react14.default.createElement("h1", { className: "pwb-h1" }, "设置"), import_react14.default.createElement("p", { className: "pwb-sub" }, "数据本地优先，可完整备份与恢复；备份不包含凭据。"), import_react14.default.createElement("div", { className: "pwb-card", style: { marginBottom: 12 } }, import_react14.default.createElement("div", { className: "pwb-h2" }, "外观与偏好"), import_react14.default.createElement("div", { className: "pwb-grid cols-2" }, import_react14.default.createElement(SettingRow, { label: "主题" }, import_react14.default.createElement(Select, { value: s.theme || "system", onChange: (e) => set({ theme: e.target.value }), options: [["system", "跟随系统"], ["light", "浅色"], ["dark", "深色"]].map(([v, l]) => ({ value: v, label: l })) })), import_react14.default.createElement(SettingRow, { label: "每周起始日" }, import_react14.default.createElement("span", { "data-pwb": "week-start-fixed", style: { fontSize: 13, color: "var(--pwb-muted)" } }, "周一（月历与周视图固定从周一开始）")), import_react14.default.createElement(SettingRow, { label: "应用内提醒" }, import_react14.default.createElement(Toggle, { checked: s.remindersEnabled !== false, onChange: (v) => set({ remindersEnabled: v }) }))), import_react14.default.createElement("div", { className: "pwb-h3", style: { marginTop: 12 } }, "快捷记录快捷键：Cmd/Ctrl + K（全局，工作台内可用）")), import_react14.default.createElement("div", { className: "pwb-card", style: { marginBottom: 12, scrollMarginTop: 12 }, id: "pwb-settings-daily" }, import_react14.default.createElement("div", { className: "pwb-h2" }, "每日一言"), import_react14.default.createElement("p", { className: "pwb-q-tiny", style: { margin: "-2px 0 8px" } }, "首页日期下方的本地每日一言。默认开启；可在此设置显示开关、主题、署名与来源，也可到个人资料库管理语录、导入导出。"), import_react14.default.createElement(DailyQuoteSettings, { navigate })), import_react14.default.createElement("div", { className: "pwb-card", style: { marginBottom: 12, scrollMarginTop: 12 }, id: "pwb-settings-ai-letter" }, import_react14.default.createElement("div", { className: "pwb-h2" }, "AI 寄语"), import_react14.default.createElement("p", { className: "pwb-q-tiny", style: { margin: "-2px 0 8px" } }, "可选的个性化每日寄语，默认关闭。仅在你明确开启并授权来源后才会调用模型；未授权时不读取、不发送。"), import_react14.default.createElement(AiLetterSettings)), import_react14.default.createElement("div", { className: "pwb-card", style: { marginBottom: 12, scrollMarginTop: 12 }, id: "pwb-settings-timezone" }, import_react14.default.createElement("div", { className: "pwb-h2" }, "时区"), import_react14.default.createElement("p", { className: "pwb-q-tiny", style: { margin: "-2px 0 8px" } }, "影响每日一言的自然日切换、展示历史与记录日期。默认跟随系统。"), import_react14.default.createElement(TimezoneSettings)), import_react14.default.createElement("div", { className: "pwb-card", style: { marginBottom: 12 } }, import_react14.default.createElement("div", { className: "pwb-h2" }, "AI 上下文与授权"), import_react14.default.createElement("div", { className: "pwb-grid cols-2" }, Object.entries({ includeTasks: "任务", includeEvents: "日程", includeGoals: "目标", includeInspirations: "灵感", includeMaterials: "素材", includeArticles: "稿件" }).map(([k, l]) => import_react14.default.createElement(SettingRow, { key: k, label: `允许 AI 引用${l}` }, import_react14.default.createElement(Toggle, { checked: s.aiContext?.[k] !== false, onChange: (v) => set({ aiContext: { ...s.aiContext || {}, [k]: v } }) }))))), import_react14.default.createElement("div", { className: "pwb-card", style: { marginBottom: 12 } }, import_react14.default.createElement("div", { className: "pwb-row", style: { justifyContent: "space-between" } }, import_react14.default.createElement("div", { className: "pwb-h2", style: { margin: 0 } }, "自动化"), import_react14.default.createElement(Button, { size: "sm", icon: "plus", onClick: () => setAutomationEdit({ name: "", trigger: "daily", instruction: "", outputTo: "log" }) }, "新建")), automations.length === 0 ? import_react14.default.createElement(Empty, { hint: "配置晨间建议、晚间总结、每周复盘等（默认关闭，需手动启用）。" }) : automations.map((a) => import_react14.default.createElement("div", { key: a.id, className: "pwb-item", style: { alignItems: "center" } }, import_react14.default.createElement("div", { style: { flex: 1 } }, import_react14.default.createElement("div", { className: "title" }, a.name), import_react14.default.createElement("div", { style: { fontSize: 12, color: "var(--pwb-muted)" } }, `${triggerLabel(a.trigger)} · ${a.outputTo === "log" ? "写入日志" : "写入收集箱"}`)), import_react14.default.createElement(Toggle, { checked: a.enabled, onChange: (v) => run(() => api.update("automations", a.id, { enabled: v })) }), import_react14.default.createElement(Button, { size: "sm", variant: "ghost", icon: "play", onClick: () => run(() => api.runAutomation(a.id), { successMsg: "已运行" }) }), import_react14.default.createElement(Button, { size: "sm", variant: "ghost", icon: "settings", onClick: () => setAutomationEdit(a) })))), import_react14.default.createElement("div", { className: "pwb-card" }, import_react14.default.createElement("div", { className: "pwb-h2" }, "数据管理"), import_react14.default.createElement("div", { className: "pwb-row", style: { gap: 8, marginBottom: 12 } }, import_react14.default.createElement(Button, { icon: "download", onClick: doBackup }, "立即备份"), import_react14.default.createElement(Button, { icon: "upload", onClick: doExport }, "导出 JSON"), import_react14.default.createElement(Button, { icon: "upload", onClick: () => setImportData("{}") }, "导入 JSON"), import_react14.default.createElement(Button, { icon: "trash", variant: "ghost", onClick: async () => {
     await api.recycle();
     setRecycle("refresh");
   } }, "回收站")), backups.length ? import_react14.default.createElement("div", null, import_react14.default.createElement("div", { className: "pwb-h3" }, "备份列表（最多保留 20 份，自动备份随变更生成）"), backups.slice(0, 10).map((b) => import_react14.default.createElement("div", { key: b.name, className: "pwb-item", style: { alignItems: "center" } }, import_react14.default.createElement("div", { style: { flex: 1, fontSize: 13 } }, b.name), import_react14.default.createElement(Button, { size: "sm", variant: "ghost", icon: "back", onClick: () => doRestore(b.name) }, "恢复")))) : null), importData ? import_react14.default.createElement(ImportModal2, { data: importData, onClose: () => setImportData(null), onImport: doImport, setData: setImportData }) : null, recycle ? import_react14.default.createElement(RecycleModal, { onClose: () => setRecycle(null) }) : null, automationEdit ? import_react14.default.createElement(AutomationModal, { automation: automationEdit, onClose: () => setAutomationEdit(null), onSave: async (body, id) => {
