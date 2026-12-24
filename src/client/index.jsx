@@ -2,7 +2,7 @@ import React from 'react'
 import { createPortal } from 'react-dom'
 import { WorkbenchRoot, WorkbenchSidebarIcon } from './App.jsx'
 
-export const inject = ['slots']
+export const inject = ['slots', 'layout']
 
 // 入口：DSH 左侧导航的「个人工作台」面板项（与「自媒体工作台」并列，互不复用）。
 // 点击后宿主把 main 面板切到 personal-workbench；本插件监听面板状态，用

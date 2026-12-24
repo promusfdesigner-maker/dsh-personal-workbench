@@ -4925,7 +4925,7 @@ function kindLabel2(k) {
 }
 
 // src/client/index.jsx
-var inject = ["slots"];
+var inject = ["slots", "layout"];
 function apply(ctx) {
   const layout = ctx.get("layout");
   let active = false;

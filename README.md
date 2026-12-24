@@ -8,7 +8,7 @@ DeepSeek Harness 插件：一个每天用来安排工作、创作内容和推进
 2. 读到一句有触动的话，怎样随手记下感悟、送进灵感池，再一路写成文章？
 3. 每个目标到了哪一步，最近做的事情是否真的在推进它？
 
-> 当前版本 **v1.1.0**（2026-12-24）。适配 DSH `0.3.0-rc.4`。入口在 DSH 左侧导航的「个人工作台」，数据本地优先。
+> 当前版本 **v1.1.1**（2026-12-24）。适配 DSH `0.3.0-rc.4`。入口在 DSH 左侧导航的「个人工作台」，数据本地优先。
 > 变更记录见 [CHANGELOG.md](CHANGELOG.md)；产品详情见 [docs/DETAIL.md](docs/DETAIL.md)；操作说明见 [docs/usage.md](docs/usage.md)。
 
 ![今天的个人工作台 · 每日一言](docs/images/daily-quote-home.png)
